@@ -1,0 +1,68 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-plum-50: #fbf2f8;
+  --color-plum-100: #f5e1ef;
+  --color-plum-600: #8e2a6d;
+  --color-plum-700: #7a1f5c;
+  --color-plum-800: #5e1747;
+  --color-navy-900: #13233f;
+  --color-navy-700: #24406b;
+  --color-navy-500: #4a6185;
+  --color-sun-300: #f9d75c;
+  --color-sun-400: #f5c518;
+  --color-cream: #fbf8f3;
+  --color-line: #e6dfd6;
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-cream text-navy-900 antialiased;
+  }
+  :focus-visible {
+    @apply outline-3 outline-offset-2 outline-plum-600;
+  }
+  a {
+    @apply underline-offset-2;
+  }
+}
+
+@layer components {
+  .container-page {
+    @apply mx-auto w-full max-w-6xl px-4 sm:px-6;
+  }
+  .btn {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60;
+  }
+  .btn-primary {
+    @apply btn bg-plum-700 text-white hover:bg-plum-800;
+  }
+  .btn-secondary {
+    @apply btn border border-plum-700 bg-white text-plum-700 hover:bg-plum-50;
+  }
+  .btn-quiet {
+    @apply btn text-navy-700 hover:bg-plum-50;
+  }
+  .btn-danger {
+    @apply btn border border-red-700 bg-white text-red-800 hover:bg-red-50;
+  }
+  .card {
+    @apply rounded-2xl border border-line bg-white p-5 shadow-sm;
+  }
+  .field-label {
+    @apply mb-1 block text-sm font-semibold text-navy-900;
+  }
+  .field-input {
+    @apply block min-h-11 w-full rounded-lg border border-navy-500/40 bg-white px-3 py-2 text-base text-navy-900 placeholder:text-navy-500/70 focus:border-plum-700;
+  }
+  .field-error {
+    @apply mt-1 text-sm font-medium text-red-800;
+  }
+  .eyebrow {
+    @apply text-xs font-bold tracking-widest text-plum-700 uppercase;
+  }
+}

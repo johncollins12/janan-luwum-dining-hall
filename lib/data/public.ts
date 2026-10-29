@@ -1,0 +1,90 @@
+import 'server-only';
+import { unstable_cache } from 'next/cache';
+import { publicClient } from '@/lib/supabase/server';
+import type { Announcement, ContactEntry, MenuEntry, OfferingEntry, Section } from '@/lib/types';
+
+/** Cache tags, one per section; staff publishing refreshes exactly one. */
+export const TAGS = { menu: 'menu', offerings: 'offerings', contacts: 'contacts', announcements: 'announcements' } as const;
+
+export interface Published<T> {
+  publishedAt: string | null;
+  entries: T[];
+}
+
+// Every read throws on error. A thrown error during regeneration makes Next.js keep the
+// last good page; returning an empty list would instead publish a blank menu (v3 §5.4).
+async function publishedVersion(section: Section): Promise<{ id: string; published_at: string } | null> {
+  const { data, error } = await publicClient()
+    .from('content_versions')
+    .select('id, published_at')
+    .eq('section', section)
+    .eq('status', 'published')
+    .maybeSingle();
+  if (error) throw new Error(`published ${section} version unavailable: ${error.code ?? error.message}`);
+  return data;
+}
+
+export const getPublishedMenu = unstable_cache(
+  async (): Promise<Published<MenuEntry>> => {
+    const v = await publishedVersion('menu');
+    if (!v) return { publishedAt: null, entries: [] };
+    const { data, error } = await publicClient()
+      .from('menu_entries')
+      .select('id, version_id, day_of_week, meal_period, position, name, source_label, note')
+      .eq('version_id', v.id)
+      .order('day_of_week')
+      .order('position');
+    if (error) throw new Error(`menu entries unavailable: ${error.code ?? error.message}`);
+    return { publishedAt: v.published_at, entries: (data ?? []) as MenuEntry[] };
+  },
+  ['published-menu'],
+  { tags: [TAGS.menu] },
+);
+
+export const getPublishedOfferings = unstable_cache(
+  async (): Promise<Published<OfferingEntry>> => {
+    const v = await publishedVersion('offerings');
+    if (!v) return { publishedAt: null, entries: [] };
+    const { data, error } = await publicClient()
+      .from('offering_entries')
+      .select('id, version_id, code, kind, public_name, price_ugx, price_basis, inclusions_text, show_publicly, sort_order')
+      .eq('version_id', v.id)
+      .order('sort_order');
+    if (error) throw new Error(`offerings unavailable: ${error.code ?? error.message}`);
+    return { publishedAt: v.published_at, entries: (data ?? []) as OfferingEntry[] };
+  },
+  ['published-offerings'],
+  { tags: [TAGS.offerings] },
+);
+
+export const getPublishedContacts = unstable_cache(
+  async (): Promise<Published<ContactEntry>> => {
+    const v = await publishedVersion('contacts');
+    if (!v) return { publishedAt: null, entries: [] };
+    const { data, error } = await publicClient()
+      .from('contact_entries')
+      .select('id, version_id, kind, meal_period, label, value, account_name, bank_name, show_publicly, sort_order')
+      .eq('version_id', v.id)
+      .order('sort_order');
+    if (error) throw new Error(`contacts unavailable: ${error.code ?? error.message}`);
+    return { publishedAt: v.published_at, entries: (data ?? []) as ContactEntry[] };
+  },
+  ['published-contacts'],
+  { tags: [TAGS.contacts] },
+);
+
+/** Published announcements; the start/end window is applied in the browser (v3 §5.4). */
+export const getPublishedAnnouncements = unstable_cache(
+  async (): Promise<Announcement[]> => {
+    const { data, error } = await publicClient()
+      .from('announcements')
+      .select('id, title, body, starts_at, ends_at, status')
+      .eq('status', 'published')
+      .order('starts_at', { ascending: false })
+      .limit(20);
+    if (error) throw new Error(`announcements unavailable: ${error.code ?? error.message}`);
+    return (data ?? []) as Announcement[];
+  },
+  ['published-announcements'],
+  { tags: [TAGS.announcements] },
+);

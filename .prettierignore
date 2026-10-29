@@ -1,0 +1,8 @@
+.next
+node_modules
+dev/bin
+package-lock.json
+supabase/migrations
+playwright-report
+test-results
+docs/*.json
