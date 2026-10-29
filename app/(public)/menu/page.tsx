@@ -1,0 +1,23 @@
+import type { Metadata } from 'next';
+import { MenuBrowser } from '@/components/menu-browser';
+import { getPublishedMenu } from '@/lib/data/public';
+import { formatDateTime } from '@/lib/format';
+
+export const metadata: Metadata = { title: 'Weekly menu' };
+
+export default async function MenuPage() {
+  const menu = await getPublishedMenu();
+  return (
+    <div className="container-page py-10">
+      <h1 className="text-3xl font-extrabold">Weekly menu</h1>
+      {menu.publishedAt && <p className="mt-1 text-sm text-navy-500">Last updated {formatDateTime(menu.publishedAt)}</p>}
+      <div className="mt-6">
+        {menu.entries.length ? (
+          <MenuBrowser entries={menu.entries} />
+        ) : (
+          <p className="card text-navy-700">The weekly menu has not been published yet. Please check back soon.</p>
+        )}
+      </div>
+    </div>
+  );
+}
