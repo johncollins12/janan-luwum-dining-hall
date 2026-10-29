@@ -3,6 +3,9 @@ import { OfferingCards } from '@/components/offering-cards';
 import { getPublishedContacts, getPublishedOfferings } from '@/lib/data/public';
 import { formatDateTime } from '@/lib/format';
 
+// A-14: time-based refresh (see lib/data/public.ts). Must be a literal for Next.js.
+export const revalidate = 15;
+
 export const metadata: Metadata = { title: 'Meal plans' };
 
 export default async function MealPlansPage() {

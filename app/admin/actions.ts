@@ -93,12 +93,14 @@ export async function publishVersion(form: FormData) {
   }
   const { error } = await db.rpc('publish_version', { p_id: id });
   check(path, error);
-  revalidateTag(TAGS[section]);
-  back(path, 'notice', 'Published. The public website now shows this version.');
+  // A-14: no purge here; the public site picks this up within about 30 seconds.
+  back(path, 'notice', 'Published. The public website will show this version within about 30 seconds.');
 }
 
 export async function refreshPublicSite() {
   await requireStaff(['administrator', 'content_editor']);
+  // Manual, immediate refresh. Use only while the database is healthy: a purge followed by
+  // an outage shows an error page until the database returns (decision A-14).
   for (const tag of Object.values(TAGS)) revalidateTag(tag);
   back('/admin', 'notice', 'The public website has been refreshed from the published content.');
 }
@@ -288,7 +290,6 @@ export async function saveAnnouncement(form: FormData) {
     ? await db.from('announcements').update(v).eq('id', parseOr(path, uuid, id))
     : await db.from('announcements').insert(v);
   check(path, error);
-  revalidateTag(TAGS.announcements);
   back(path, 'notice', id ? 'Announcement saved.' : 'Announcement saved as a draft.');
 }
 
@@ -298,8 +299,7 @@ async function announcementRpc(form: FormData, fn: 'publish_announcement' | 'arc
   const { db } = await requireStaff(['administrator', 'content_editor']);
   const { error } = await db.rpc(fn, { p_id: id });
   check(path, error);
-  revalidateTag(TAGS.announcements);
-  back(path, 'notice', done);
+  back(path, 'notice', `${done} The website updates within about 30 seconds.`);
 }
 export async function publishAnnouncement(form: FormData) {
   await announcementRpc(form, 'publish_announcement', 'Announcement published.');

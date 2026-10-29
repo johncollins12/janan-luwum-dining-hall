@@ -15,6 +15,8 @@ export async function signIn(page: Page, who: Who) {
   await page.getByLabel('Staff email').fill(s.email);
   await page.getByLabel('Password').fill(s.password);
   await page.getByRole('button', { name: 'Sign in' }).click();
+  // Active staff land on the dashboard; pending/deactivated staff are sent back with a state.
+  await page.waitForURL((u) => u.pathname === '/admin' || u.searchParams.has('state'));
 }
 
 export async function signOut(page: Page) {
@@ -39,4 +41,13 @@ export async function sql<T = Record<string, unknown>>(text: string, params: unk
   }
 }
 
-export const flash = (page: Page) => page.getByRole('status').or(page.getByRole('alert'));
+/** Our flash/notice messages (Next's route announcer also uses role=alert, so match by text). */
+export const message = (page: Page, text: string | RegExp) => page.getByText(text).first();
+
+/** Clicks something that submits a Next.js server action and waits for that action's response. */
+export async function act(page: Page, click: () => Promise<void>) {
+  const done = page.waitForResponse((r) => r.request().method() === 'POST' && !!r.request().headers()['next-action']);
+  await click();
+  await done;
+  await page.waitForLoadState('domcontentloaded');
+}

@@ -3,6 +3,9 @@ import { MenuBrowser } from '@/components/menu-browser';
 import { getPublishedMenu } from '@/lib/data/public';
 import { formatDateTime } from '@/lib/format';
 
+// A-14: time-based refresh (see lib/data/public.ts). Must be a literal for Next.js.
+export const revalidate = 15;
+
 export const metadata: Metadata = { title: 'Weekly menu' };
 
 export default async function MenuPage() {

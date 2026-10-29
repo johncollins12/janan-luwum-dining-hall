@@ -3,16 +3,25 @@ import { unstable_cache } from 'next/cache';
 import { publicClient } from '@/lib/supabase/server';
 import type { Announcement, ContactEntry, MenuEntry, OfferingEntry, Section } from '@/lib/types';
 
-/** Cache tags, one per section; staff publishing refreshes exactly one. */
+/** Cache tags, used only by the manual "Refresh public website" action. */
 export const TAGS = { menu: 'menu', offerings: 'offerings', contacts: 'contacts', announcements: 'announcements' } as const;
+
+/**
+ * Decision A-14 (tested by e2e H2): public data refreshes on a short TIME interval instead
+ * of being purged on publish. With Next.js 15, an on-demand purge followed by a database
+ * outage produced HTTP 500; time-based revalidation keeps serving the last good page when
+ * regeneration fails. Published changes appear within about 2 x this interval.
+ * Keep in step with `export const revalidate` in the public pages (must be a literal there).
+ */
+export const PUBLIC_REVALIDATE_SECONDS = 15;
 
 export interface Published<T> {
   publishedAt: string | null;
   entries: T[];
 }
 
-// Every read throws on error. A thrown error during regeneration makes Next.js keep the
-// last good page; returning an empty list would instead publish a blank menu (v3 §5.4).
+// Every read throws on error. A thrown error during background regeneration makes Next.js
+// keep the last good page; returning an empty list would instead publish a blank menu.
 async function publishedVersion(section: Section): Promise<{ id: string; published_at: string } | null> {
   const { data, error } = await publicClient()
     .from('content_versions')
@@ -38,7 +47,7 @@ export const getPublishedMenu = unstable_cache(
     return { publishedAt: v.published_at, entries: (data ?? []) as MenuEntry[] };
   },
   ['published-menu'],
-  { tags: [TAGS.menu] },
+  { tags: [TAGS.menu], revalidate: PUBLIC_REVALIDATE_SECONDS },
 );
 
 export const getPublishedOfferings = unstable_cache(
@@ -54,7 +63,7 @@ export const getPublishedOfferings = unstable_cache(
     return { publishedAt: v.published_at, entries: (data ?? []) as OfferingEntry[] };
   },
   ['published-offerings'],
-  { tags: [TAGS.offerings] },
+  { tags: [TAGS.offerings], revalidate: PUBLIC_REVALIDATE_SECONDS },
 );
 
 export const getPublishedContacts = unstable_cache(
@@ -70,7 +79,7 @@ export const getPublishedContacts = unstable_cache(
     return { publishedAt: v.published_at, entries: (data ?? []) as ContactEntry[] };
   },
   ['published-contacts'],
-  { tags: [TAGS.contacts] },
+  { tags: [TAGS.contacts], revalidate: PUBLIC_REVALIDATE_SECONDS },
 );
 
 /** Published announcements; the start/end window is applied in the browser (v3 §5.4). */
@@ -86,5 +95,5 @@ export const getPublishedAnnouncements = unstable_cache(
     return (data ?? []) as Announcement[];
   },
   ['published-announcements'],
-  { tags: [TAGS.announcements] },
+  { tags: [TAGS.announcements], revalidate: PUBLIC_REVALIDATE_SECONDS },
 );

@@ -5,6 +5,9 @@ import { OfferingCards } from '@/components/offering-cards';
 import { site } from '@/content/site';
 import { getPublishedAnnouncements, getPublishedContacts, getPublishedMenu, getPublishedOfferings } from '@/lib/data/public';
 
+// A-14: time-based refresh (see lib/data/public.ts). Must be a literal for Next.js.
+export const revalidate = 15;
+
 export default async function HomePage() {
   const [menu, offerings, contacts, announcements] = await Promise.all([
     getPublishedMenu(),

@@ -4,6 +4,9 @@ import { site } from '@/content/site';
 import { getPublishedContacts } from '@/lib/data/public';
 import { MEAL_LABEL, type ContactEntry } from '@/lib/types';
 
+// A-14: time-based refresh (see lib/data/public.ts). Must be a literal for Next.js.
+export const revalidate = 15;
+
 export const metadata: Metadata = { title: 'Contact us' };
 
 function telHref(v: string) {

@@ -11,3 +11,5 @@ coverage/
 next-env.d.ts
 backups/
 dev/stack/.run/
+.e2e/
+test-results-build.log
