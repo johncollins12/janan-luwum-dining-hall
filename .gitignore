@@ -1,0 +1,12 @@
+dev/bin/
+dev/stack/.secrets
+.env*
+!.env.example
+node_modules/
+.next/
+test-results/
+playwright-report/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+backups/
