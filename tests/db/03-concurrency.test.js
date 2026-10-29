@@ -233,7 +233,7 @@ describe('T3 concurrent Administrator protection', () => {
   });
 
   it('T3.09 drift detector reports a mismatch if the counter trigger is disabled', async () => {
-    const { db, su, owner, admins: [a, b] } = await setup('t309', 2);
+    const { db, su, owner, admins: [, b] } = await setup('t309', 2);
     try {
       await owner.query('ALTER TABLE public.staff_profiles DISABLE TRIGGER a20_admin_counter');
       await owner.query(`UPDATE public.staff_profiles SET role = 'content_editor' WHERE id = $1`, [b]);

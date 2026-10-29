@@ -2,7 +2,7 @@
 // environment when FORCE is turned on, so the Architect can decide with evidence.
 // These tests assert the observed behaviour; they do not approve FORCE.
 import { describe, it, expect } from 'vitest';
-import { createTestDb, createUser, bootstrapAdmin, activateAs, expectPgError } from './helpers.js';
+import { createTestDb, createUser, bootstrapAdmin, expectPgError } from './helpers.js';
 
 describe('X7 FORCE ROW LEVEL SECURITY experiment', () => {
   it('X7.01 FORCE on staff_profiles makes current_staff_role() resolve to NULL, locking every administrator out', async () => {

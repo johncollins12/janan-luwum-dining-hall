@@ -1,0 +1,386 @@
+'use server';
+
+import { revalidateTag } from 'next/cache';
+import { redirect } from 'next/navigation';
+import { z } from 'zod';
+import { requireStaff } from '@/lib/auth';
+import { TAGS } from '@/lib/data/public';
+import { friendlyDbError } from '@/lib/errors';
+import type { Section } from '@/lib/types';
+
+// ---------------------------------------------------------------------------
+// Helpers. Every action runs as the signed-in staff member, so RLS and the
+// database functions enforce their real role; requireStaff is only for UX.
+// ---------------------------------------------------------------------------
+type DbError = { code?: string; message?: string; hint?: string } | null;
+
+function back(path: string, kind: 'notice' | 'error', message: string): never {
+  const sep = path.includes('?') ? '&' : '?';
+  redirect(`${path}${sep}${kind}=${encodeURIComponent(message)}`);
+}
+function check(path: string, error: DbError) {
+  if (error) back(path, 'error', friendlyDbError(error));
+}
+const str = (f: FormData, k: string) => String(f.get(k) ?? '').trim();
+const opt = (f: FormData, k: string) => {
+  const v = str(f, k);
+  return v === '' ? null : v;
+};
+const uuid = z.uuid();
+const SECTION_PATH: Record<Section, string> = { menu: '/admin/menu', offerings: '/admin/offerings', contacts: '/admin/contacts' };
+const sectionSchema = z.enum(['menu', 'offerings', 'contacts']);
+
+function parseOr<T>(path: string, schema: z.ZodType<T>, value: unknown): T {
+  const r = schema.safeParse(value);
+  if (!r.success) back(path, 'error', r.error.issues[0]?.message ?? 'Check the values entered.');
+  return r.data;
+}
+
+// ---------------------------------------------------------------------------
+// Content versions (v3 section 4)
+// ---------------------------------------------------------------------------
+export async function createDraft(form: FormData) {
+  const section = parseOr('/admin', sectionSchema, str(form, 'section'));
+  const source = opt(form, 'source');
+  const path = SECTION_PATH[section];
+  const { db } = await requireStaff();
+  const { error } = await db.rpc('create_draft', { p_section: section, p_source: source ? parseOr(path, uuid, source) : null });
+  check(path, error);
+  back(path, 'notice', source ? 'A new draft was created from that earlier version.' : 'Draft created. The public site is unchanged until you publish.');
+}
+
+export async function discardDraft(form: FormData) {
+  const section = parseOr('/admin', sectionSchema, str(form, 'section'));
+  const path = SECTION_PATH[section];
+  const id = parseOr(path, uuid, str(form, 'id'));
+  const { db } = await requireStaff();
+  const { error } = await db.rpc('discard_draft', { p_id: id });
+  check(path, error);
+  back(path, 'notice', 'Draft discarded.');
+}
+
+export async function verifyVersion(form: FormData) {
+  const section = parseOr('/admin', sectionSchema, str(form, 'section'));
+  const path = SECTION_PATH[section];
+  const id = parseOr(path, uuid, str(form, 'id'));
+  if (form.get('confirm') !== 'on') back(path, 'error', 'Tick the confirmation box to verify.');
+  const { db } = await requireStaff(['administrator']);
+  const { error } = await db.rpc('verify_version', { p_id: id });
+  check(path, error);
+  back(path, 'notice', 'Verified. It is now read-only and can be published.');
+}
+
+export async function reopenVersion(form: FormData) {
+  const section = parseOr('/admin', sectionSchema, str(form, 'section'));
+  const path = SECTION_PATH[section];
+  const id = parseOr(path, uuid, str(form, 'id'));
+  const { db } = await requireStaff(['administrator']);
+  const { error } = await db.rpc('reopen_version', { p_id: id });
+  check(path, error);
+  back(path, 'notice', 'Reopened for editing. It must be verified again before publishing.');
+}
+
+export async function publishVersion(form: FormData) {
+  const section = parseOr('/admin', sectionSchema, str(form, 'section'));
+  const path = SECTION_PATH[section];
+  const id = parseOr(path, uuid, str(form, 'id'));
+  const { db } = await requireStaff();
+  if (section === 'menu') {
+    // Editorial guard: seeded items still awaiting a management answer cannot go live.
+    const { data, error } = await db.from('menu_entries').select('id').eq('version_id', id).ilike('note', 'CONFIRM:%').limit(1);
+    check(path, error);
+    if (data && data.length) back(path, 'error', 'Some items are still marked CONFIRM. Resolve or remove those notes before publishing.');
+  }
+  const { error } = await db.rpc('publish_version', { p_id: id });
+  check(path, error);
+  revalidateTag(TAGS[section]);
+  back(path, 'notice', 'Published. The public website now shows this version.');
+}
+
+export async function refreshPublicSite() {
+  await requireStaff(['administrator', 'content_editor']);
+  for (const tag of Object.values(TAGS)) revalidateTag(tag);
+  back('/admin', 'notice', 'The public website has been refreshed from the published content.');
+}
+
+// ---------------------------------------------------------------------------
+// Menu entries
+// ---------------------------------------------------------------------------
+const menuEntry = z.object({
+  day_of_week: z.coerce.number().int().min(0).max(6),
+  meal_period: z.enum(['breakfast', 'lunch', 'dinner']),
+  name: z.string().trim().min(1, 'Enter the item name.').max(80, 'Item names can be at most 80 characters.'),
+  source_label: z.string().trim().max(20).nullable(),
+  note: z.string().trim().max(120, 'Notes can be at most 120 characters.').nullable(),
+});
+
+export async function addMenuEntry(form: FormData) {
+  const path = '/admin/menu';
+  const version_id = parseOr(path, uuid, str(form, 'version_id'));
+  const v = parseOr(path, menuEntry, {
+    day_of_week: str(form, 'day_of_week'), meal_period: str(form, 'meal_period'),
+    name: str(form, 'name'), source_label: opt(form, 'source_label'), note: opt(form, 'note'),
+  });
+  const { db } = await requireStaff(['administrator', 'content_editor']);
+  const { data: last } = await db.from('menu_entries').select('position').eq('version_id', version_id)
+    .eq('day_of_week', v.day_of_week).eq('meal_period', v.meal_period).order('position', { ascending: false }).limit(1);
+  const position = (last?.[0]?.position ?? 0) + 1;
+  const { error } = await db.from('menu_entries').insert({ ...v, version_id, position });
+  check(path, error);
+  back(`${path}?day=${v.day_of_week}`, 'notice', 'Item added to the draft.');
+}
+
+export async function updateMenuEntry(form: FormData) {
+  const path = '/admin/menu';
+  const id = parseOr(path, uuid, str(form, 'id'));
+  const day = str(form, 'day_of_week');
+  const v = parseOr(path, menuEntry.pick({ name: true, source_label: true, note: true }), {
+    name: str(form, 'name'), source_label: opt(form, 'source_label'), note: opt(form, 'note'),
+  });
+  const { db } = await requireStaff(['administrator', 'content_editor']);
+  const { error } = await db.from('menu_entries').update(v).eq('id', id);
+  check(path, error);
+  back(`${path}?day=${day}`, 'notice', 'Item saved.');
+}
+
+export async function deleteMenuEntry(form: FormData) {
+  const path = '/admin/menu';
+  const id = parseOr(path, uuid, str(form, 'id'));
+  const day = str(form, 'day_of_week');
+  const { db } = await requireStaff(['administrator', 'content_editor']);
+  const { error } = await db.from('menu_entries').delete().eq('id', id);
+  check(path, error);
+  back(`${path}?day=${day}`, 'notice', 'Item removed from the draft.');
+}
+
+/** Swaps an item with its neighbour. Runs on a draft only, so intermediate states are never public. */
+export async function moveMenuEntry(form: FormData) {
+  const path = '/admin/menu';
+  const id = parseOr(path, uuid, str(form, 'id'));
+  const dir = str(form, 'dir') === 'up' ? 'up' : 'down';
+  const day = str(form, 'day_of_week');
+  const { db } = await requireStaff(['administrator', 'content_editor']);
+  const { data: me, error: e1 } = await db.from('menu_entries').select('id, version_id, day_of_week, meal_period, position').eq('id', id).single();
+  check(path, e1);
+  let q = db.from('menu_entries').select('id, position').eq('version_id', me!.version_id)
+    .eq('day_of_week', me!.day_of_week).eq('meal_period', me!.meal_period);
+  q = dir === 'up' ? q.lt('position', me!.position).order('position', { ascending: false }) : q.gt('position', me!.position).order('position');
+  const { data: other } = await q.limit(1);
+  const n = other?.[0];
+  if (!n) back(`${path}?day=${day}`, 'notice', 'Already at the end of the list.');
+  for (const [rid, pos] of [[me!.id, 32000], [n.id, me!.position], [me!.id, n.position]] as const) {
+    const { error } = await db.from('menu_entries').update({ position: pos }).eq('id', rid);
+    check(path, error);
+  }
+  back(`${path}?day=${day}`, 'notice', 'Order updated.');
+}
+
+// ---------------------------------------------------------------------------
+// Offerings (Administrator only; verification required before publication)
+// ---------------------------------------------------------------------------
+const offeringSchema = z.object({
+  code: z.string().trim().regex(/^[A-Z0-9-]{2,20}$/, 'Codes use capital letters, digits and hyphens (2–20).'),
+  kind: z.enum(['semester_plan', 'walk_in', 'snacks', 'takeaway']),
+  dev_label: z.string().trim().min(1, 'Enter an internal label.').max(60),
+  public_name: z.string().trim().max(60).nullable(),
+  price_ugx: z.coerce.number().int().min(0).max(10_000_000).nullable(),
+  price_basis: z.enum(['per_semester', 'per_meal']).nullable(),
+  inclusions_text: z.string().trim().min(1, 'Describe what is included.').max(200),
+  show_publicly: z.boolean(),
+  sort_order: z.coerce.number().int().min(0).max(999),
+});
+
+function offeringFrom(form: FormData) {
+  const price = str(form, 'price_ugx').replace(/[\s,]/g, '');
+  return {
+    code: str(form, 'code').toUpperCase(), kind: str(form, 'kind'), dev_label: str(form, 'dev_label'),
+    public_name: opt(form, 'public_name'), price_ugx: price === '' ? null : price, price_basis: opt(form, 'price_basis'),
+    inclusions_text: str(form, 'inclusions_text'), show_publicly: form.get('show_publicly') === 'on', sort_order: str(form, 'sort_order') || '0',
+  };
+}
+
+export async function saveOffering(form: FormData) {
+  const path = '/admin/offerings';
+  const v = parseOr(path, offeringSchema, offeringFrom(form));
+  const id = opt(form, 'id');
+  const { db } = await requireStaff(['administrator']);
+  const { error } = id
+    ? await db.from('offering_entries').update(v).eq('id', parseOr(path, uuid, id))
+    : await db.from('offering_entries').insert({ ...v, version_id: parseOr(path, uuid, str(form, 'version_id')) });
+  check(path, error);
+  back(path, 'notice', id ? 'Offering saved in the draft.' : 'Offering added to the draft.');
+}
+
+export async function deleteOffering(form: FormData) {
+  const path = '/admin/offerings';
+  const id = parseOr(path, uuid, str(form, 'id'));
+  const { db } = await requireStaff(['administrator']);
+  const { error } = await db.from('offering_entries').delete().eq('id', id);
+  check(path, error);
+  back(path, 'notice', 'Offering removed from the draft.');
+}
+
+// ---------------------------------------------------------------------------
+// Contacts (Administrator only; verification required before publication)
+// ---------------------------------------------------------------------------
+const contactSchema = z.object({
+  kind: z.enum(['phone', 'whatsapp', 'email', 'location', 'opening_hours', 'service_hours', 'bank_account']),
+  meal_period: z.enum(['breakfast', 'lunch', 'dinner']).nullable(),
+  label: z.string().trim().min(1, 'Enter a label.').max(60),
+  value: z.string().trim().min(1, 'Enter the value.').max(200),
+  account_name: z.string().trim().max(100).nullable(),
+  bank_name: z.string().trim().max(60).nullable(),
+  show_publicly: z.boolean(),
+  sort_order: z.coerce.number().int().min(0).max(999),
+});
+
+export async function saveContact(form: FormData) {
+  const path = '/admin/contacts';
+  const v = parseOr(path, contactSchema, {
+    kind: str(form, 'kind'), meal_period: opt(form, 'meal_period'), label: str(form, 'label'), value: str(form, 'value'),
+    account_name: opt(form, 'account_name'), bank_name: opt(form, 'bank_name'),
+    show_publicly: form.get('show_publicly') === 'on', sort_order: str(form, 'sort_order') || '0',
+  });
+  const id = opt(form, 'id');
+  const { db } = await requireStaff(['administrator']);
+  const { error } = id
+    ? await db.from('contact_entries').update(v).eq('id', parseOr(path, uuid, id))
+    : await db.from('contact_entries').insert({ ...v, version_id: parseOr(path, uuid, str(form, 'version_id')) });
+  check(path, error);
+  back(path, 'notice', id ? 'Contact saved in the draft.' : 'Contact added to the draft.');
+}
+
+export async function deleteContact(form: FormData) {
+  const path = '/admin/contacts';
+  const id = parseOr(path, uuid, str(form, 'id'));
+  const { db } = await requireStaff(['administrator']);
+  const { error } = await db.from('contact_entries').delete().eq('id', id);
+  check(path, error);
+  back(path, 'notice', 'Contact removed from the draft.');
+}
+
+// ---------------------------------------------------------------------------
+// Announcements
+// ---------------------------------------------------------------------------
+const announcementSchema = z
+  .object({
+    title: z.string().trim().min(1, 'Enter a title.').max(120),
+    body: z.string().trim().min(1, 'Enter the announcement text.').max(2000),
+    starts_at: z.iso.datetime({ offset: true }),
+    ends_at: z.iso.datetime({ offset: true }).nullable(),
+  })
+  .refine((a) => !a.ends_at || Date.parse(a.ends_at) > Date.parse(a.starts_at), { message: 'The end must be after the start.' });
+
+/** datetime-local inputs carry no zone; staff enter Kampala time (UTC+3, no daylight saving). */
+function kampala(v: string | null): string | null {
+  return v ? `${v.length === 16 ? v + ':00' : v}+03:00` : null;
+}
+
+export async function saveAnnouncement(form: FormData) {
+  const path = '/admin/announcements';
+  const v = parseOr(path, announcementSchema, {
+    title: str(form, 'title'), body: str(form, 'body'),
+    starts_at: kampala(opt(form, 'starts_at')) ?? new Date().toISOString(), ends_at: kampala(opt(form, 'ends_at')),
+  });
+  const id = opt(form, 'id');
+  const { db } = await requireStaff(['administrator', 'content_editor']);
+  const { error } = id
+    ? await db.from('announcements').update(v).eq('id', parseOr(path, uuid, id))
+    : await db.from('announcements').insert(v);
+  check(path, error);
+  revalidateTag(TAGS.announcements);
+  back(path, 'notice', id ? 'Announcement saved.' : 'Announcement saved as a draft.');
+}
+
+async function announcementRpc(form: FormData, fn: 'publish_announcement' | 'archive_announcement', done: string) {
+  const path = '/admin/announcements';
+  const id = parseOr(path, uuid, str(form, 'id'));
+  const { db } = await requireStaff(['administrator', 'content_editor']);
+  const { error } = await db.rpc(fn, { p_id: id });
+  check(path, error);
+  revalidateTag(TAGS.announcements);
+  back(path, 'notice', done);
+}
+export async function publishAnnouncement(form: FormData) {
+  await announcementRpc(form, 'publish_announcement', 'Announcement published.');
+}
+export async function archiveAnnouncement(form: FormData) {
+  await announcementRpc(form, 'archive_announcement', 'Announcement archived; it no longer appears on the site.');
+}
+export async function deleteAnnouncement(form: FormData) {
+  const path = '/admin/announcements';
+  const id = parseOr(path, uuid, str(form, 'id'));
+  const { db } = await requireStaff(['administrator', 'content_editor']);
+  const { error, count } = await db.from('announcements').delete({ count: 'exact' }).eq('id', id);
+  check(path, error);
+  back(path, count ? 'notice' : 'error', count ? 'Draft deleted.' : 'Only drafts can be deleted; archive a published announcement instead.');
+}
+
+// ---------------------------------------------------------------------------
+// Feedback review
+// ---------------------------------------------------------------------------
+export async function updateFeedback(form: FormData) {
+  const id = parseOr('/admin/feedback', uuid, str(form, 'id'));
+  const path = `/admin/feedback/${id}`;
+  const v = parseOr(path, z.object({
+    status: z.enum(['new', 'in_review', 'resolved', 'archived']),
+    internal_note: z.string().trim().max(2000, 'Notes can be at most 2,000 characters.').nullable(),
+  }), { status: str(form, 'status'), internal_note: opt(form, 'internal_note') });
+  const { db } = await requireStaff(['administrator', 'feedback_reviewer']);
+  const { error } = await db.from('feedback_submissions').update(v).eq('id', id);
+  check(path, error);
+  back(path, 'notice', 'Feedback updated.');
+}
+
+export async function deleteFeedback(form: FormData) {
+  const id = parseOr('/admin/feedback', uuid, str(form, 'id'));
+  if (form.get('confirm') !== 'on') back(`/admin/feedback/${id}`, 'error', 'Tick the confirmation box to delete.');
+  const { db } = await requireStaff(['administrator']);
+  const { error } = await db.from('feedback_submissions').delete().eq('id', id);
+  check(`/admin/feedback/${id}`, error);
+  back('/admin/feedback', 'notice', 'Feedback deleted permanently.');
+}
+
+// ---------------------------------------------------------------------------
+// Staff (Administrator) and own profile
+// ---------------------------------------------------------------------------
+const roleSchema = z.enum(['administrator', 'content_editor', 'feedback_reviewer']);
+
+export async function activateStaff(form: FormData) {
+  const path = '/admin/staff';
+  const id = parseOr(path, uuid, str(form, 'id'));
+  const role = parseOr(path, roleSchema, str(form, 'role'));
+  const { db } = await requireStaff(['administrator']);
+  const { error } = await db.rpc('activate_staff', { p_id: id, p_role: role });
+  check(path, error);
+  back(path, 'notice', 'Account activated.');
+}
+
+export async function setStaffRole(form: FormData) {
+  const path = '/admin/staff';
+  const id = parseOr(path, uuid, str(form, 'id'));
+  const role = parseOr(path, roleSchema, str(form, 'role'));
+  const { db } = await requireStaff(['administrator']);
+  const { error } = await db.rpc('set_staff_role', { p_id: id, p_role: role });
+  check(path, error);
+  back(path, 'notice', 'Role updated.');
+}
+
+export async function deactivateStaff(form: FormData) {
+  const path = '/admin/staff';
+  const id = parseOr(path, uuid, str(form, 'id'));
+  if (form.get('confirm') !== 'on') back(path, 'error', 'Tick the confirmation box to deactivate. This cannot be undone in the portal.');
+  const { db } = await requireStaff(['administrator']);
+  const { error } = await db.rpc('deactivate_staff', { p_id: id });
+  check(path, error);
+  back(path, 'notice', 'Account deactivated.');
+}
+
+export async function updateOwnName(form: FormData) {
+  const path = '/admin/account';
+  const name = parseOr(path, z.string().trim().min(1, 'Enter your name.').max(100), str(form, 'full_name'));
+  const { db, user } = await requireStaff();
+  const { error } = await db.from('staff_profiles').update({ full_name: name }).eq('id', user.id);
+  check(path, error);
+  back(path, 'notice', 'Name updated.');
+}
