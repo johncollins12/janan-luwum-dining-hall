@@ -14,6 +14,7 @@ export const site = {
   providerTagline: 'The Cradle of Hospitality', // SRC-F
   locationText: 'University Main Dining Hall, Uganda Christian University main campus', // SRC-F
   servesGroups: ['Resident students', 'Non-resident students', 'University staff', 'Visitors and guests'], // SRC-D
+  servesSentence: 'resident and non-resident students, university staff, visitors and guests', // SRC-D, as prose
   // SRC-D "Our Commitment" — reproduced as written, a selection with no health or nutrition claims.
   commitments: [
     'Provide quality meals and exceptional service',

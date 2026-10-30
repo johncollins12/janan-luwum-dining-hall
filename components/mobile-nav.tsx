@@ -13,13 +13,15 @@ export function MobileNav({ items }: { items: { href: string; label: string }[] 
     <div className="lg:hidden">
       <button
         type="button"
-        className="btn-secondary"
+        className="btn-secondary w-11 px-0"
         aria-expanded={open}
         aria-controls={id}
         onClick={() => setOpen((o) => !o)}
       >
-        {open ? 'Close' : 'Menu'}
-        <span className="sr-only"> navigation</span>
+        <span aria-hidden="true" className="text-lg leading-none">
+          {open ? '✕' : '☰'}
+        </span>
+        <span className="sr-only">{open ? 'Close site navigation' : 'Open site navigation'}</span>
       </button>
       {open && (
         <nav id={id} aria-label="Main" className="absolute inset-x-0 top-full border-b border-line bg-white shadow-lg">

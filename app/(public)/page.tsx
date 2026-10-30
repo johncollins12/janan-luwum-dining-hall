@@ -27,14 +27,7 @@ export default async function HomePage() {
         <div className="container-page py-14 sm:py-20">
           <p className="text-sm font-semibold tracking-wide text-sun-300 uppercase">{site.university}</p>
           <h1 className="mt-2 max-w-3xl text-4xl font-extrabold leading-tight sm:text-5xl">{site.name}</h1>
-          <p className="mt-4 max-w-2xl text-lg text-white/90">
-            Breakfast, lunch and dinner for{' '}
-            {site.servesGroups
-              .map((g) => g.toLowerCase())
-              .join(', ')
-              .replace(/, ([^,]*)$/, ' and $1')}
-            .
-          </p>
+          <p className="mt-4 max-w-2xl text-lg text-white/90">Breakfast, lunch and dinner for {site.servesSentence}.</p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Link href="/menu" className="btn bg-sun-400 text-navy-900 no-underline hover:bg-sun-300">
               See today’s menu
@@ -87,7 +80,7 @@ export default async function HomePage() {
               Visit us
             </h2>
             <p className="mt-2 text-navy-700">{site.locationText}</p>
-            <p className="mt-1 text-navy-700">Open to {site.servesGroups.join(', ').toLowerCase()}.</p>
+            <p className="mt-1 text-navy-700">Open to {site.servesSentence}.</p>
           </div>
           <div className="flex flex-wrap gap-3 sm:justify-end">
             {phone && (

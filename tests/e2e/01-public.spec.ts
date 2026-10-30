@@ -39,7 +39,7 @@ test.describe('public site before any content is published', () => {
   test('navigation reaches every page @mobile', async ({ page, isMobile }) => {
     await page.goto('/');
     for (const label of ['Menu', 'Meal Plans', 'About', 'Feedback', 'Contact']) {
-      if (isMobile) await page.getByRole('button', { name: /Menu navigation/ }).click();
+      if (isMobile) await page.getByRole('button', { name: 'Open site navigation' }).click();
       await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: label, exact: true }).click();
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     }

@@ -37,7 +37,7 @@ export function SiteHeader() {
           </ul>
         </nav>
         <div className="flex items-center gap-2">
-          <Link href="/menu" className="btn-primary no-underline">
+          <Link href="/menu" className="btn-primary whitespace-nowrap px-3 no-underline sm:px-4">
             Today’s menu
           </Link>
           <MobileNav items={NAV} />

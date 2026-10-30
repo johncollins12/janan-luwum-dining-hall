@@ -6,8 +6,8 @@ function Price({ o }: { o: OfferingEntry }) {
   if (o.price_ugx == null) return null;
   return (
     <p className="mt-3">
-      <span className="text-2xl font-extrabold text-plum-800">{formatUgx(o.price_ugx)}</span>
-      <span className="ml-1 text-sm text-navy-700">{o.price_basis === 'per_meal' ? 'per meal' : 'per semester'}</span>
+      <span className="text-xl font-extrabold whitespace-nowrap text-plum-800">{formatUgx(o.price_ugx)}</span>
+      <span className="block text-sm text-navy-700">{o.price_basis === 'per_meal' ? 'per meal' : 'per semester'}</span>
     </p>
   );
 }
