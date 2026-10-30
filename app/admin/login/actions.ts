@@ -15,7 +15,10 @@ export interface LoginState {
 }
 
 export async function signIn(_prev: LoginState, form: FormData): Promise<LoginState> {
-  const parsed = schema.safeParse({ email: String(form.get('email') ?? '').trim(), password: String(form.get('password') ?? '') });
+  const parsed = schema.safeParse({
+    email: String(form.get('email') ?? '').trim(),
+    password: String(form.get('password') ?? ''),
+  });
   const email = String(form.get('email') ?? '');
   if (!parsed.success) return { error: parsed.error.issues[0]?.message, email };
   const db = await staffClient();

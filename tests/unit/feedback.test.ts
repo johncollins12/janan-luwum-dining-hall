@@ -48,6 +48,8 @@ describe('feedback validation', () => {
   it('accepts email or Ugandan phone with consent', () => {
     expect(feedbackSchema.safeParse({ ...ok, contact: 'me@example.com', consent_to_contact: true }).success).toBe(true);
     expect(feedbackSchema.safeParse({ ...ok, contact: '0772 972 517', consent_to_contact: true }).success).toBe(true);
-    expect(feedbackSchema.safeParse({ ...ok, contact: '+256 772 972517', consent_to_contact: true }).success).toBe(true);
+    expect(feedbackSchema.safeParse({ ...ok, contact: '+256 772 972517', consent_to_contact: true }).success).toBe(
+      true,
+    );
   });
 });

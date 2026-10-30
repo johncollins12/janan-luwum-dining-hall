@@ -11,8 +11,8 @@ export default function PrivacyPage() {
       {site.pendingApproval.privacyNotice && (
         <div className="mt-4">
           <Notice tone="warning" title="Awaiting confirmation">
-            This notice is awaiting final confirmation by dining hall management, including the retention period and
-            the organisation responsible for your data.
+            This notice is awaiting final confirmation by dining hall management, including the retention period and the
+            organisation responsible for your data.
           </Notice>
         </div>
       )}

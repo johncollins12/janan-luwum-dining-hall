@@ -13,7 +13,9 @@ export default async function MenuPage() {
   return (
     <div className="container-page py-10">
       <h1 className="text-3xl font-extrabold">Weekly menu</h1>
-      {menu.publishedAt && <p className="mt-1 text-sm text-navy-500">Last updated {formatDateTime(menu.publishedAt)}</p>}
+      {menu.publishedAt && (
+        <p className="mt-1 text-sm text-navy-500">Last updated {formatDateTime(menu.publishedAt)}</p>
+      )}
       <div className="mt-6">
         {menu.entries.length ? (
           <MenuBrowser entries={menu.entries} />

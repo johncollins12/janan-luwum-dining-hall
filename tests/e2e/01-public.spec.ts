@@ -25,7 +25,9 @@ test.describe('public site before any content is published', () => {
   test('unpublished content shows honest empty states, never placeholder prices', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByText('The weekly menu will appear here once the dining hall publishes it.')).toBeVisible();
-    await expect(page.getByText('Meal plans and prices will appear here once the dining hall confirms them.')).toBeVisible();
+    await expect(
+      page.getByText('Meal plans and prices will appear here once the dining hall confirms them.'),
+    ).toBeVisible();
     await expect(page.locator('body')).not.toContainText('UGX');
     await page.goto('/contact');
     await expect(page.getByText('Contact details are being confirmed.')).toBeVisible();
@@ -54,17 +56,23 @@ test.describe('public site before any content is published', () => {
     const admin = await request.get('/admin/login');
     expect(admin.headers()['x-robots-tag']).toContain('noindex');
     // Scan the HTML and every script the browser loads for server-only values.
-    const secrets = [process.env.SUPABASE_PUBLISHABLE_KEY, process.env.RATE_LIMIT_SECRET, process.env.PW_FEEDBACK_WRITER, process.env.JWT_SECRET]
-      .filter((s): s is string => !!s && s.length > 10);
+    const secrets = [
+      process.env.SUPABASE_PUBLISHABLE_KEY,
+      process.env.RATE_LIMIT_SECRET,
+      process.env.PW_FEEDBACK_WRITER,
+      process.env.JWT_SECRET,
+    ].filter((s): s is string => !!s && s.length > 10);
     const bodies: string[] = [];
     page.on('response', async (r) => {
-      if (r.url().includes('/_next/') || r.request().resourceType() === 'document') bodies.push(await r.text().catch(() => ''));
+      if (r.url().includes('/_next/') || r.request().resourceType() === 'document')
+        bodies.push(await r.text().catch(() => ''));
     });
     for (const p of ['/', '/feedback', '/menu', '/admin/login']) await page.goto(p);
     await page.waitForLoadState('networkidle');
     const all = bodies.join('\n');
     expect(all.length).toBeGreaterThan(1000);
-    for (const s of secrets) expect(all.includes(s), 'a server secret appeared in browser-delivered content').toBe(false);
+    for (const s of secrets)
+      expect(all.includes(s), 'a server secret appeared in browser-delivered content').toBe(false);
   });
 
   test('health endpoint reports the database', async ({ request }) => {

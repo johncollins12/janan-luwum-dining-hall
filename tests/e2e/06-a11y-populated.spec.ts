@@ -24,8 +24,17 @@ test.describe('accessibility with real content', () => {
     await page.goto('/admin/login');
     expect(await axe(page)).toEqual([]);
     await signIn(page, 'admin');
-    for (const p of ['/admin', '/admin/menu', '/admin/offerings', '/admin/contacts', '/admin/announcements',
-      '/admin/feedback?status=all', '/admin/staff', '/admin/audit', '/admin/account']) {
+    for (const p of [
+      '/admin',
+      '/admin/menu',
+      '/admin/offerings',
+      '/admin/contacts',
+      '/admin/announcements',
+      '/admin/feedback?status=all',
+      '/admin/staff',
+      '/admin/audit',
+      '/admin/account',
+    ]) {
       await page.goto(p);
       expect(await axe(page), p).toEqual([]);
     }

@@ -22,44 +22,65 @@ export function VersionsPanel({
   const history = versions.filter((v) => v.status === 'archived').slice(0, 8);
   return (
     <section className="card" aria-labelledby={`${section}-versions`}>
-      <h2 id={`${section}-versions`} className="text-lg font-bold">Versions</h2>
+      <h2 id={`${section}-versions`} className="text-lg font-bold">
+        Versions
+      </h2>
       <p className="mt-1 text-sm">
-        Live on the website: {published ? <>published {formatDateTime(published.published_at)}</> : <strong>nothing published yet</strong>}
+        Live on the website:{' '}
+        {published ? <>published {formatDateTime(published.published_at)}</> : <strong>nothing published yet</strong>}
       </p>
 
       {open ? (
         <div className="mt-4 rounded-xl border border-line p-4">
-          <p className="flex flex-wrap items-center gap-2 font-semibold">Open draft <StatusBadge status={open.status} /></p>
-          {open.status === 'verified' && <p className="mt-1 text-sm">Verified {formatDateTime(open.verified_at)}. It is read-only until reopened.</p>}
+          <p className="flex flex-wrap items-center gap-2 font-semibold">
+            Open draft <StatusBadge status={open.status} />
+          </p>
+          {open.status === 'verified' && (
+            <p className="mt-1 text-sm">Verified {formatDateTime(open.verified_at)}. It is read-only until reopened.</p>
+          )}
           <div className="mt-3 flex flex-wrap gap-2">
-            {previewHref && <a className="btn-secondary no-underline" href={`${previewHref}/${open.id}`}>Preview</a>}
+            {previewHref && (
+              <a className="btn-secondary no-underline" href={`${previewHref}/${open.id}`}>
+                Preview
+              </a>
+            )}
             {needsVerification && open.status === 'draft' && isAdmin && (
               <form action={verifyVersion} className="flex flex-wrap items-center gap-2">
                 <input type="hidden" name="section" value={section} />
                 <input type="hidden" name="id" value={open.id} />
-                <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="confirm" required /> I have checked every detail with management</label>
-                <button className="btn-primary" type="submit">Verify</button>
+                <label className="flex items-center gap-2 text-sm">
+                  <input type="checkbox" name="confirm" required /> I have checked every detail with management
+                </label>
+                <button className="btn-primary" type="submit">
+                  Verify
+                </button>
               </form>
             )}
             {needsVerification && open.status === 'verified' && isAdmin && (
               <form action={reopenVersion}>
                 <input type="hidden" name="section" value={section} />
                 <input type="hidden" name="id" value={open.id} />
-                <button className="btn-secondary" type="submit">Reopen for editing</button>
+                <button className="btn-secondary" type="submit">
+                  Reopen for editing
+                </button>
               </form>
             )}
             {(!needsVerification || open.status === 'verified') && (
               <form action={publishVersion}>
                 <input type="hidden" name="section" value={section} />
                 <input type="hidden" name="id" value={open.id} />
-                <button className="btn-primary" type="submit">Publish to website</button>
+                <button className="btn-primary" type="submit">
+                  Publish to website
+                </button>
               </form>
             )}
             {open.status === 'draft' && (
               <form action={discardDraft}>
                 <input type="hidden" name="section" value={section} />
                 <input type="hidden" name="id" value={open.id} />
-                <button className="btn-danger" type="submit">Discard draft</button>
+                <button className="btn-danger" type="submit">
+                  Discard draft
+                </button>
               </form>
             )}
           </div>
@@ -67,7 +88,9 @@ export function VersionsPanel({
       ) : (
         <form action={createDraft} className="mt-4">
           <input type="hidden" name="section" value={section} />
-          <button className="btn-primary" type="submit">{published ? 'Start editing (copy of live version)' : 'Start a new draft'}</button>
+          <button className="btn-primary" type="submit">
+            {published ? 'Start editing (copy of live version)' : 'Start a new draft'}
+          </button>
         </form>
       )}
 
@@ -76,13 +99,20 @@ export function VersionsPanel({
           <summary className="cursor-pointer font-semibold">Earlier versions ({history.length})</summary>
           <ul className="mt-2 grid gap-2">
             {history.map((h) => (
-              <li key={h.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2 text-sm">
-                <span>Published {formatDateTime(h.published_at)}, replaced {formatDateTime(h.archived_at)}</span>
+              <li
+                key={h.id}
+                className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2 text-sm"
+              >
+                <span>
+                  Published {formatDateTime(h.published_at)}, replaced {formatDateTime(h.archived_at)}
+                </span>
                 {!open && (
                   <form action={createDraft}>
                     <input type="hidden" name="section" value={section} />
                     <input type="hidden" name="source" value={h.id} />
-                    <button className="btn-quiet" type="submit">Restore as new draft</button>
+                    <button className="btn-quiet" type="submit">
+                      Restore as new draft
+                    </button>
                   </form>
                 )}
               </li>

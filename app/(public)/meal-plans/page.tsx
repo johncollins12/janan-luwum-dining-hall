@@ -16,13 +16,17 @@ export default async function MealPlansPage() {
   return (
     <div className="container-page py-10">
       <h1 className="text-3xl font-extrabold">Meal plans</h1>
-      {offerings.publishedAt && <p className="mt-1 text-sm text-navy-500">Prices confirmed {formatDateTime(offerings.publishedAt)}</p>}
+      {offerings.publishedAt && (
+        <p className="mt-1 text-sm text-navy-500">Prices confirmed {formatDateTime(offerings.publishedAt)}</p>
+      )}
       <div className="mt-6">
         <OfferingCards entries={offerings.entries} phone={phone} />
       </div>
       {banks.length > 0 && (
         <section aria-labelledby="pay" className="card mt-8">
-          <h2 id="pay" className="text-xl font-bold">Bank accounts</h2>
+          <h2 id="pay" className="text-xl font-bold">
+            Bank accounts
+          </h2>
           <ul className="mt-3 grid gap-3 sm:grid-cols-2">
             {banks.map((b) => (
               <li key={b.id} className="rounded-lg bg-plum-50 p-3">

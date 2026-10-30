@@ -4,7 +4,12 @@ import { publicClient } from '@/lib/supabase/server';
 import type { Announcement, ContactEntry, MenuEntry, OfferingEntry, Section } from '@/lib/types';
 
 /** Cache tags, used only by the manual "Refresh public website" action. */
-export const TAGS = { menu: 'menu', offerings: 'offerings', contacts: 'contacts', announcements: 'announcements' } as const;
+export const TAGS = {
+  menu: 'menu',
+  offerings: 'offerings',
+  contacts: 'contacts',
+  announcements: 'announcements',
+} as const;
 
 /**
  * Decision A-14 (tested by e2e H2): public data refreshes on a short TIME interval instead
@@ -56,7 +61,9 @@ export const getPublishedOfferings = unstable_cache(
     if (!v) return { publishedAt: null, entries: [] };
     const { data, error } = await publicClient()
       .from('offering_entries')
-      .select('id, version_id, code, kind, public_name, price_ugx, price_basis, inclusions_text, show_publicly, sort_order')
+      .select(
+        'id, version_id, code, kind, public_name, price_ugx, price_basis, inclusions_text, show_publicly, sort_order',
+      )
       .eq('version_id', v.id)
       .order('sort_order');
     if (error) throw new Error(`offerings unavailable: ${error.code ?? error.message}`);

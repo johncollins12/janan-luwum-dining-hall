@@ -32,7 +32,12 @@ export async function axe(page: Page) {
 
 /** Direct read-only check of the test database (superuser, local socket). */
 export async function sql<T = Record<string, unknown>>(text: string, params: unknown[] = []): Promise<T[]> {
-  const c = new pg.Client({ host: '/tmp', port: Number(process.env.PGPORT ?? 54329), user: 'postgres', database: process.env.DEV_DB });
+  const c = new pg.Client({
+    host: '/tmp',
+    port: Number(process.env.PGPORT ?? 54329),
+    user: 'postgres',
+    database: process.env.DEV_DB,
+  });
   await c.connect();
   try {
     return (await c.query(text, params)).rows as T[];

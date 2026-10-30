@@ -11,21 +11,40 @@ const routes = {
 };
 const validKeys = new Set([process.env.SUPABASE_PUBLISHABLE_KEY, process.env.SUPABASE_SERVICE_KEY_TEST_ONLY]);
 
-http.createServer((req, res) => {
-  const prefix = Object.keys(routes).find((p) => req.url === p || req.url.startsWith(p + '/') || req.url.startsWith(p + '?'));
-  if (!prefix) { res.writeHead(404).end('{"message":"no route"}'); return; }
-  if (!validKeys.has(req.headers.apikey)) {
-    res.writeHead(401, { 'content-type': 'application/json' }).end('{"message":"Invalid API key"}');
-    return;
-  }
-  const headers = { ...req.headers };
-  // Like Supabase's gateway: no Authorization header means "use the API key".
-  if (!headers.authorization) headers.authorization = `Bearer ${req.headers.apikey}`;
-  delete headers.host;
-  const upstream = http.request(
-    { host: '127.0.0.1', port: routes[prefix], method: req.method, path: req.url.slice(prefix.length) || '/', headers },
-    (up) => { res.writeHead(up.statusCode ?? 502, up.headers); up.pipe(res); },
-  );
-  upstream.on('error', () => { if (!res.headersSent) res.writeHead(502); res.end('{"message":"upstream unavailable"}'); });
-  req.pipe(upstream);
-}).listen(port, '127.0.0.1', () => console.log(`gateway on ${port}`));
+http
+  .createServer((req, res) => {
+    const prefix = Object.keys(routes).find(
+      (p) => req.url === p || req.url.startsWith(p + '/') || req.url.startsWith(p + '?'),
+    );
+    if (!prefix) {
+      res.writeHead(404).end('{"message":"no route"}');
+      return;
+    }
+    if (!validKeys.has(req.headers.apikey)) {
+      res.writeHead(401, { 'content-type': 'application/json' }).end('{"message":"Invalid API key"}');
+      return;
+    }
+    const headers = { ...req.headers };
+    // Like Supabase's gateway: no Authorization header means "use the API key".
+    if (!headers.authorization) headers.authorization = `Bearer ${req.headers.apikey}`;
+    delete headers.host;
+    const upstream = http.request(
+      {
+        host: '127.0.0.1',
+        port: routes[prefix],
+        method: req.method,
+        path: req.url.slice(prefix.length) || '/',
+        headers,
+      },
+      (up) => {
+        res.writeHead(up.statusCode ?? 502, up.headers);
+        up.pipe(res);
+      },
+    );
+    upstream.on('error', () => {
+      if (!res.headersSent) res.writeHead(502);
+      res.end('{"message":"upstream unavailable"}');
+    });
+    req.pipe(upstream);
+  })
+  .listen(port, '127.0.0.1', () => console.log(`gateway on ${port}`));

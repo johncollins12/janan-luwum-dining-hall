@@ -1,0 +1,34 @@
+name: Weekly encrypted backup
+
+# Second backup layer (v3 section 6.3). Needs the GitHub environment "production-backup"
+# (with required reviewers if desired) holding:
+#   SOURCE_DATABASE_URL  read connection to the production database (sslmode=require)
+#   AGE_RECIPIENT        the key custodian's PUBLIC key (age1...). The private key is never stored here.
+# The encrypted file is kept as a workflow artifact for 56 days (8 weekly copies, P-08/O-9).
+on:
+  schedule:
+    - cron: '30 1 * * 1' # Mondays 01:30 UTC (04:30 Kampala)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  export:
+    runs-on: ubuntu-24.04
+    environment: production-backup
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client-16
+      - run: bash dev/stack/fetch-binaries.sh
+      - name: Export and encrypt
+        env:
+          SOURCE_DATABASE_URL: ${{ secrets.SOURCE_DATABASE_URL }}
+          AGE_RECIPIENT: ${{ secrets.AGE_RECIPIENT }}
+          AGE_BIN: dev/bin/age
+          OUT_DIR: backup-out
+        run: bash scripts/backup/export.sh
+      - uses: actions/upload-artifact@v4
+        with: { name: jldh-encrypted-backup, path: backup-out/*.tar.age, retention-days: 56, if-no-files-found: error }

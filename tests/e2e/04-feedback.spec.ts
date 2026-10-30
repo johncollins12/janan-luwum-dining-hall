@@ -36,7 +36,9 @@ test.describe('customer feedback', () => {
     await page.goto('/feedback');
     await page.getByLabel('What is your feedback about? *').selectOption('service');
     await page.getByLabel('Your message *').fill('Automated spam message from a bot.');
-    await page.locator('input[name="website"]').evaluate((el: HTMLInputElement) => { el.value = 'http://spam.example'; });
+    await page.locator('input[name="website"]').evaluate((el: HTMLInputElement) => {
+      el.value = 'http://spam.example';
+    });
     await act(page, () => page.getByRole('button', { name: 'Send feedback' }).click());
     await expect(page.getByText('Thank you for your feedback')).toBeVisible();
     expect(await feedbackCount()).toBe(before);
@@ -55,10 +57,23 @@ test.describe('customer feedback', () => {
     await act(page, () => page.getByRole('button', { name: 'Send feedback' }).click());
     await expect(page.getByText('Thank you for your feedback')).toBeVisible();
     expect(await feedbackCount()).toBe(before + 1);
-    const [row] = await sql<Record<string, unknown>>(`SELECT * FROM public.feedback_submissions WHERE message = $1`, [MESSAGE]);
-    expect(row).toMatchObject({ category: 'food', rating: 2, customer_group: 'resident_student', name: NAME, contact: CONTACT,
-      consent_to_contact: true, status: 'new', internal_note: null, handled_by: null });
-    const cols = await sql<{ column_name: string }>(`SELECT column_name FROM information_schema.columns WHERE table_name = 'feedback_submissions'`);
+    const [row] = await sql<Record<string, unknown>>(`SELECT * FROM public.feedback_submissions WHERE message = $1`, [
+      MESSAGE,
+    ]);
+    expect(row).toMatchObject({
+      category: 'food',
+      rating: 2,
+      customer_group: 'resident_student',
+      name: NAME,
+      contact: CONTACT,
+      consent_to_contact: true,
+      status: 'new',
+      internal_note: null,
+      handled_by: null,
+    });
+    const cols = await sql<{ column_name: string }>(
+      `SELECT column_name FROM information_schema.columns WHERE table_name = 'feedback_submissions'`,
+    );
     expect(cols.map((c) => c.column_name).some((c) => /ip|addr|agent/.test(c))).toBe(false);
     // The visitor key stored for rate limiting is a 64-hex HMAC, not an address.
     const keys = await sql<{ client_key: string }>('SELECT client_key FROM public.feedback_rate_limits');
@@ -104,7 +119,9 @@ test.describe('customer feedback', () => {
     await act(page, () => page.getByRole('button', { name: 'Delete' }).click());
     await expect(message(page, 'Feedback deleted permanently.')).toBeVisible();
     expect((await sql(`SELECT 1 FROM public.feedback_submissions WHERE message = $1`, [MESSAGE])).length).toBe(0);
-    const del = await sql<{ old_values: unknown }>(`SELECT old_values FROM public.audit_log WHERE table_name = 'feedback_submissions' AND action = 'delete'`);
+    const del = await sql<{ old_values: unknown }>(
+      `SELECT old_values FROM public.audit_log WHERE table_name = 'feedback_submissions' AND action = 'delete'`,
+    );
     expect(JSON.stringify(del)).not.toContain('beans');
     await signOut(page);
   });
@@ -120,7 +137,7 @@ test.describe('customer feedback', () => {
       limited = await page.getByText('we have received several messages from you recently').isVisible();
     }
     expect(limited).toBe(true);
-    const [{ hits }] = await sql<{ hits: number }>('SELECT max(hits) AS hits FROM public.feedback_rate_limits');
-    expect(hits).toBe(10);
+    const [row] = await sql<{ hits: number }>('SELECT max(hits) AS hits FROM public.feedback_rate_limits');
+    expect(row?.hits).toBe(10);
   });
 });

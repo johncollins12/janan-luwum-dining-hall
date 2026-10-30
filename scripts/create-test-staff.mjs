@@ -32,17 +32,26 @@ for (const [key, full_name] of Object.entries(people)) {
 }
 
 const owner = new pg.Client({
-  host: process.env.PGTCPHOST, port: Number(process.env.PGPORT), database: process.env.DEV_DB,
-  user: 'app_owner', password: process.env.PW_APP_OWNER,
+  host: process.env.PGTCPHOST,
+  port: Number(process.env.PGPORT),
+  database: process.env.DEV_DB,
+  user: 'app_owner',
+  password: process.env.PW_APP_OWNER,
 });
 await owner.connect();
 // Documented bootstrap procedure (docs/OPERATIONS.md): first Administrator, then mark bootstrapped.
-await owner.query(`UPDATE public.staff_profiles SET role = 'administrator', status = 'active' WHERE id = $1`, [creds.admin.id]);
+await owner.query(`UPDATE public.staff_profiles SET role = 'administrator', status = 'active' WHERE id = $1`, [
+  creds.admin.id,
+]);
 await owner.query(`UPDATE public.staff_invariants SET bootstrapped = true WHERE id = 1`);
 // Editor and reviewer are activated directly here only to save test time; the e2e suite
 // exercises activation through the portal with the "spare" account.
-await owner.query(`UPDATE public.staff_profiles SET status = 'active', role = 'content_editor' WHERE id = $1`, [creds.editor.id]);
-await owner.query(`UPDATE public.staff_profiles SET status = 'active', role = 'feedback_reviewer' WHERE id = $1`, [creds.reviewer.id]);
+await owner.query(`UPDATE public.staff_profiles SET status = 'active', role = 'content_editor' WHERE id = $1`, [
+  creds.editor.id,
+]);
+await owner.query(`UPDATE public.staff_profiles SET status = 'active', role = 'feedback_reviewer' WHERE id = $1`, [
+  creds.reviewer.id,
+]);
 await owner.end();
 writeFileSync(out, JSON.stringify(creds, null, 2), { mode: 0o600 });
 console.log(`created ${Object.keys(creds).length} test staff accounts`);

@@ -16,13 +16,19 @@ describe('formatting', () => {
 
 describe('database error messages', () => {
   it('never echoes raw internals for unknown errors', () => {
-    expect(friendlyDbError({ code: 'XX000', message: 'relation secret_table failed at ...' })).toBe('Something went wrong. Please try again.');
+    expect(friendlyDbError({ code: 'XX000', message: 'relation secret_table failed at ...' })).toBe(
+      'Something went wrong. Please try again.',
+    );
   });
   it('explains last-Administrator refusals and permissions', () => {
-    expect(friendlyDbError({ code: '23514', message: 'violates check constraint "at_least_one_active_admin"' })).toMatch(/no active Administrator/);
+    expect(
+      friendlyDbError({ code: '23514', message: 'violates check constraint "at_least_one_active_admin"' }),
+    ).toMatch(/no active Administrator/);
     expect(friendlyDbError({ code: '42501' })).toBe('You do not have permission to do that.');
   });
   it('passes through messages our own functions raise', () => {
-    expect(friendlyDbError({ code: 'P0001', message: 'menu version has no entries' })).toBe('Menu version has no entries.');
+    expect(friendlyDbError({ code: 'P0001', message: 'menu version has no entries' })).toBe(
+      'Menu version has no entries.',
+    );
   });
 });

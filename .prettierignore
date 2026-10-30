@@ -6,3 +6,7 @@ supabase/migrations
 playwright-report
 test-results
 docs/*.json
+dev/bin
+.e2e
+docs/test-results.json
+test-results-build.log

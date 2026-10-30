@@ -14,10 +14,24 @@ function telHref(v: string) {
 }
 
 function ContactValue({ c }: { c: ContactEntry }) {
-  if (c.kind === 'phone') return <a className="font-semibold text-plum-700" href={telHref(c.value)}>{c.value}</a>;
+  if (c.kind === 'phone')
+    return (
+      <a className="font-semibold text-plum-700" href={telHref(c.value)}>
+        {c.value}
+      </a>
+    );
   if (c.kind === 'whatsapp')
-    return <a className="font-semibold text-plum-700" href={`https://wa.me/${c.value.replace(/\D/g, '')}`}>{c.value}</a>;
-  if (c.kind === 'email') return <a className="font-semibold text-plum-700" href={`mailto:${c.value}`}>{c.value}</a>;
+    return (
+      <a className="font-semibold text-plum-700" href={`https://wa.me/${c.value.replace(/\D/g, '')}`}>
+        {c.value}
+      </a>
+    );
+  if (c.kind === 'email')
+    return (
+      <a className="font-semibold text-plum-700" href={`mailto:${c.value}`}>
+        {c.value}
+      </a>
+    );
   return <span className="whitespace-pre-line">{c.value}</span>;
 }
 
@@ -31,29 +45,43 @@ export default async function ContactPage() {
       <h1 className="text-3xl font-extrabold">Contact us</h1>
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
         <section className="card" aria-labelledby="reach">
-          <h2 id="reach" className="text-xl font-bold">Enquiries</h2>
+          <h2 id="reach" className="text-xl font-bold">
+            Enquiries
+          </h2>
           {reach.length ? (
             <ul className="mt-3 grid gap-3">
               {reach.map((c) => (
-                <li key={c.id}><span className="block text-sm text-navy-500">{c.label}</span><ContactValue c={c} /></li>
+                <li key={c.id}>
+                  <span className="block text-sm text-navy-500">{c.label}</span>
+                  <ContactValue c={c} />
+                </li>
               ))}
             </ul>
           ) : (
-            <p className="mt-2 text-navy-700">Contact details are being confirmed. Please visit us at the dining hall.</p>
+            <p className="mt-2 text-navy-700">
+              Contact details are being confirmed. Please visit us at the dining hall.
+            </p>
           )}
         </section>
         <section className="card" aria-labelledby="where">
-          <h2 id="where" className="text-xl font-bold">Where to find us</h2>
+          <h2 id="where" className="text-xl font-bold">
+            Where to find us
+          </h2>
           <p className="mt-2">{site.locationText}</p>
           {location.map((c) => (
-            <p key={c.id} className="mt-2"><span className="block text-sm text-navy-500">{c.label}</span><ContactValue c={c} /></p>
+            <p key={c.id} className="mt-2">
+              <span className="block text-sm text-navy-500">{c.label}</span>
+              <ContactValue c={c} />
+            </p>
           ))}
           <h2 className="mt-6 text-xl font-bold">Opening hours</h2>
           {hours.length ? (
             <ul className="mt-2 grid gap-2">
               {hours.map((c) => (
                 <li key={c.id}>
-                  <span className="block text-sm text-navy-500">{c.meal_period ? MEAL_LABEL[c.meal_period] : c.label}</span>
+                  <span className="block text-sm text-navy-500">
+                    {c.meal_period ? MEAL_LABEL[c.meal_period] : c.label}
+                  </span>
                   <ContactValue c={c} />
                 </li>
               ))}
@@ -64,7 +92,11 @@ export default async function ContactPage() {
         </section>
       </div>
       <p className="mt-8">
-        Have a comment or suggestion? <Link className="font-semibold text-plum-700" href="/feedback">Send us feedback</Link>.
+        Have a comment or suggestion?{' '}
+        <Link className="font-semibold text-plum-700" href="/feedback">
+          Send us feedback
+        </Link>
+        .
       </p>
     </div>
   );

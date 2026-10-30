@@ -20,19 +20,16 @@ export type WriteResult = { ok: true } | { ok: false; reason: 'rate_limited' | '
 
 export async function writeFeedback(key: string, input: FeedbackInput): Promise<WriteResult> {
   try {
-    await writerPool().query(
-      'SELECT public.submit_feedback($1, $2, $3, $4::smallint, $5, $6, $7, $8)',
-      [
-        key,
-        input.category,
-        input.message,
-        input.rating ?? null,
-        input.customer_group ?? null,
-        input.name ?? null,
-        input.contact ?? null,
-        input.consent_to_contact,
-      ],
-    );
+    await writerPool().query('SELECT public.submit_feedback($1, $2, $3, $4::smallint, $5, $6, $7, $8)', [
+      key,
+      input.category,
+      input.message,
+      input.rating ?? null,
+      input.customer_group ?? null,
+      input.name ?? null,
+      input.contact ?? null,
+      input.consent_to_contact,
+    ]);
     return { ok: true };
   } catch (e) {
     const err = e as { code?: string; hint?: string };

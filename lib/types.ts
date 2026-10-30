@@ -40,7 +40,8 @@ export interface OfferingEntry {
   sort_order: number;
 }
 
-export type ContactKind = 'phone' | 'whatsapp' | 'email' | 'location' | 'opening_hours' | 'service_hours' | 'bank_account';
+export type ContactKind =
+  'phone' | 'whatsapp' | 'email' | 'location' | 'opening_hours' | 'service_hours' | 'bank_account';
 export interface ContactEntry {
   id: string;
   version_id: string;

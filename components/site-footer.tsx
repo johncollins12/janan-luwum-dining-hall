@@ -15,9 +15,21 @@ export function SiteFooter() {
         </div>
         <nav aria-label="Footer">
           <ul className="grid gap-2 text-sm">
-            <li><Link className="text-white" href="/feedback">Give feedback</Link></li>
-            <li><Link className="text-white" href="/contact">Contact and location</Link></li>
-            <li><Link className="text-white" href="/privacy">Privacy notice</Link></li>
+            <li>
+              <Link className="text-white" href="/feedback">
+                Give feedback
+              </Link>
+            </li>
+            <li>
+              <Link className="text-white" href="/contact">
+                Contact and location
+              </Link>
+            </li>
+            <li>
+              <Link className="text-white" href="/privacy">
+                Privacy notice
+              </Link>
+            </li>
           </ul>
         </nav>
       </div>

@@ -18,7 +18,9 @@ test.describe('staff administration', () => {
     await expect(message(page, 'Account activated.')).toBeVisible();
     await signOut(page);
     await signIn(page, 'spare');
-    await expect(page.getByRole('navigation', { name: 'Staff portal' }).getByRole('link', { name: 'Feedback' })).toBeVisible();
+    await expect(
+      page.getByRole('navigation', { name: 'Staff portal' }).getByRole('link', { name: 'Feedback' }),
+    ).toBeVisible();
     await signOut(page);
   });
 
@@ -66,9 +68,14 @@ test.describe('staff administration', () => {
     await act(page, () => me.getByRole('button', { name: 'Change role' }).click());
     await expect(message(page, 'That would leave no active Administrator, so it was refused.')).toBeVisible();
     await card(page, 'Test Administrator').getByLabel('Confirm deactivation').check();
-    await act(page, () => card(page, 'Test Administrator').getByRole('button', { name: 'Deactivate', exact: true }).click());
+    await act(page, () =>
+      card(page, 'Test Administrator').getByRole('button', { name: 'Deactivate', exact: true }).click(),
+    );
     await expect(message(page, 'That would leave no active Administrator, so it was refused.')).toBeVisible();
-    const [row] = await sql<{ role: string; status: string }>('SELECT role, status FROM public.staff_profiles WHERE id = $1', [staff('admin').id]);
+    const [row] = await sql<{ role: string; status: string }>(
+      'SELECT role, status FROM public.staff_profiles WHERE id = $1',
+      [staff('admin').id],
+    );
     expect(row).toEqual({ role: 'administrator', status: 'active' });
   });
 

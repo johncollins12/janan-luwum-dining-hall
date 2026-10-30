@@ -21,15 +21,32 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           {state === 'signed-out' && <Notice tone="success" title="You have signed out." />}
           {inactive ? (
             <>
-              <Notice tone="warning" title={staff.profile?.status === 'deactivated' ? 'This account has been deactivated.' : 'Your account is awaiting activation.'}>
-                An Administrator must {staff.profile?.status === 'deactivated' ? 'contact the system owner to restore it' : 'activate it and assign your role'} before you can use the staff portal.
+              <Notice
+                tone="warning"
+                title={
+                  staff.profile?.status === 'deactivated'
+                    ? 'This account has been deactivated.'
+                    : 'Your account is awaiting activation.'
+                }
+              >
+                An Administrator must{' '}
+                {staff.profile?.status === 'deactivated'
+                  ? 'contact the system owner to restore it'
+                  : 'activate it and assign your role'}{' '}
+                before you can use the staff portal.
               </Notice>
-              <form action={signOut}><button className="btn-secondary" type="submit">Sign out</button></form>
+              <form action={signOut}>
+                <button className="btn-secondary" type="submit">
+                  Sign out
+                </button>
+              </form>
             </>
           ) : (
             <LoginForm />
           )}
-          <p className="text-sm text-navy-500">Forgotten your password? Ask an Administrator to send you a reset link.</p>
+          <p className="text-sm text-navy-500">
+            Forgotten your password? Ask an Administrator to send you a reset link.
+          </p>
         </div>
       </div>
     </main>

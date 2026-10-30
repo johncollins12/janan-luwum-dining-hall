@@ -10,7 +10,10 @@ export default function FeedbackPage() {
       <h1 className="text-3xl font-extrabold">Tell us what you think</h1>
       <p className="mt-2 text-navy-700">
         Your comments help us improve our meals and service. Feedback goes only to dining hall staff; read our{' '}
-        <Link className="font-semibold text-plum-700" href="/privacy">privacy notice</Link>.
+        <Link className="font-semibold text-plum-700" href="/privacy">
+          privacy notice
+        </Link>
+        .
       </p>
       <div className="card mt-6">
         <FeedbackForm />

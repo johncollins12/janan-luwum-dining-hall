@@ -7,7 +7,8 @@ export function friendlyDbError(e: { code?: string; message?: string; hint?: str
     case '23505':
       return 'That conflicts with an existing item (for example, a draft is already open for this section).';
     case '23514':
-      if (e.message?.includes('at_least_one_active_admin')) return 'That would leave no active Administrator, so it was refused.';
+      if (e.message?.includes('at_least_one_active_admin'))
+        return 'That would leave no active Administrator, so it was refused.';
       return 'One of the values is not allowed. Check lengths and required fields.';
     case '23503':
       return 'That refers to something that no longer exists.';

@@ -8,7 +8,13 @@ test.describe.configure({ mode: 'serial' });
 /** Public pages refresh on a 15 s interval (A-14); poll until the expected state appears (H1 target: 60 s). */
 async function eventually(page: Page, path: string, check: () => Promise<boolean>) {
   await expect
-    .poll(async () => { await page.goto(path); return check(); }, { timeout: 60_000, intervals: [1000, 2000, 3000] })
+    .poll(
+      async () => {
+        await page.goto(path);
+        return check();
+      },
+      { timeout: 60_000, intervals: [1000, 2000, 3000] },
+    )
     .toBe(true);
 }
 
@@ -68,9 +74,13 @@ test.describe('content lifecycle through the portal', () => {
     await act(page, () => greens.getByRole('button', { name: 'Save' }).click());
     await expect(message(page, 'Item saved.')).toBeVisible();
     await act(page, () => page.getByRole('button', { name: 'Publish to website' }).click());
-    await expect(message(page, 'Published. The public website will show this version within about 30 seconds.')).toBeVisible();
+    await expect(
+      message(page, 'Published. The public website will show this version within about 30 seconds.'),
+    ).toBeVisible();
     const t0 = Date.now();
-    await expect.poll(async () => (await menuItems(page)).join('|'), { timeout: 60_000, intervals: [1000, 2000] }).toBe('BEANS STEW|PILAU RICE');
+    await expect
+      .poll(async () => (await menuItems(page)).join('|'), { timeout: 60_000, intervals: [1000, 2000] })
+      .toBe('BEANS STEW|PILAU RICE');
     console.log(`H1 publish-to-visible: ${((Date.now() - t0) / 1000).toFixed(1)} s`);
   });
 
@@ -87,7 +97,9 @@ test.describe('content lifecycle through the portal', () => {
     await page.goto('/admin/menu');
     await act(page, () => page.getByRole('button', { name: 'Publish to website' }).click());
     await expect(message(page, 'Published.')).toBeVisible();
-    await expect.poll(async () => (await menuItems(page)).join('|'), { timeout: 60_000, intervals: [1000, 2000] }).toBe('BEANS STEW|PILAU RICE WITH PEAS');
+    await expect
+      .poll(async () => (await menuItems(page)).join('|'), { timeout: 60_000, intervals: [1000, 2000] })
+      .toBe('BEANS STEW|PILAU RICE WITH PEAS');
     // Roll back: restore the first published version as a new draft and publish it.
     await page.goto('/admin/menu');
     await page.getByText(/Earlier versions/).click();
@@ -95,7 +107,9 @@ test.describe('content lifecycle through the portal', () => {
     await expect(message(page, 'A new draft was created from that earlier version.')).toBeVisible();
     await act(page, () => page.getByRole('button', { name: 'Publish to website' }).click());
     await expect(message(page, 'Published.')).toBeVisible();
-    await expect.poll(async () => (await menuItems(page)).join('|'), { timeout: 60_000, intervals: [1000, 2000] }).toBe('BEANS STEW|PILAU RICE');
+    await expect
+      .poll(async () => (await menuItems(page)).join('|'), { timeout: 60_000, intervals: [1000, 2000] })
+      .toBe('BEANS STEW|PILAU RICE');
   });
 
   test('meal-plan prices need Administrator verification, and re-verification after any change', async ({ page }) => {
@@ -153,10 +167,21 @@ test.describe('content lifecycle through the portal', () => {
     await act(page, () => page.getByRole('button', { name: 'Verify' }).click());
     await act(page, () => page.getByRole('button', { name: 'Publish to website' }).click());
     await expect(message(page, 'Published.')).toBeVisible();
-    await eventually(page, '/contact', async () => (await page.getByRole('link', { name: '0700 000 001' }).count()) > 0);
+    await eventually(
+      page,
+      '/contact',
+      async () => (await page.getByRole('link', { name: '0700 000 001' }).count()) > 0,
+    );
     await expect(page.getByRole('link', { name: '0700 000 001' })).toHaveAttribute('href', 'tel:0700000001');
-    await eventually(page, '/meal-plans', async () => (await page.getByRole('link', { name: 'Enquire about Full Plan (test name) by phone' }).count()) > 0);
-    await expect(page.getByRole('link', { name: 'Enquire about Full Plan (test name) by phone' })).toHaveAttribute('href', 'tel:0700000001');
+    await eventually(
+      page,
+      '/meal-plans',
+      async () => (await page.getByRole('link', { name: 'Enquire about Full Plan (test name) by phone' }).count()) > 0,
+    );
+    await expect(page.getByRole('link', { name: 'Enquire about Full Plan (test name) by phone' })).toHaveAttribute(
+      'href',
+      'tel:0700000001',
+    );
   });
 
   test('editor publishes an announcement and it appears on the home page; archiving removes it', async ({ page }) => {
@@ -169,16 +194,27 @@ test.describe('content lifecycle through the portal', () => {
     await expect(message(page, 'Announcement saved as a draft.')).toBeVisible();
     await act(page, () => page.getByRole('button', { name: 'Publish', exact: true }).click());
     await expect(message(page, 'Announcement published.')).toBeVisible();
-    await eventually(page, '/', async () => (await page.getByRole('heading', { name: 'Dinner starts later on Friday' }).count()) > 0);
+    await eventually(
+      page,
+      '/',
+      async () => (await page.getByRole('heading', { name: 'Dinner starts later on Friday' }).count()) > 0,
+    );
     await page.goto('/admin/announcements');
     await act(page, () => page.getByRole('button', { name: 'Archive' }).first().click());
     await expect(message(page, 'Announcement archived')).toBeVisible();
-    await eventually(page, '/', async () => (await page.getByRole('heading', { name: 'Dinner starts later on Friday' }).count()) === 0);
+    await eventually(
+      page,
+      '/',
+      async () => (await page.getByRole('heading', { name: 'Dinner starts later on Friday' }).count()) === 0,
+    );
     await page.goto('/admin');
     await signOut(page);
   });
 
-  test('H2: with the database API down, the public menu keeps serving the last good version', async ({ page, request }) => {
+  test('H2: with the database API down, the public menu keeps serving the last good version', async ({
+    page,
+    request,
+  }) => {
     // Publish a change, then stop PostgREST before anyone views it.
     await signIn(page, 'editor');
     await page.goto('/admin/menu');
@@ -199,12 +235,18 @@ test.describe('content lifecycle through the portal', () => {
       for (let i = 0; i < 3; i++) {
         const r = await page.goto('/menu?day=sun&meal=lunch');
         expect(r?.status()).toBe(200);
-        const items = await page.getByRole('region', { name: /Sunday · Lunch/ }).locator('li').allInnerTexts();
+        const items = await page
+          .getByRole('region', { name: /Sunday · Lunch/ })
+          .locator('li')
+          .allInnerTexts();
         expect(items).toEqual(['BEANS STEW', 'PILAU RICE']); // last good page, not an error or blank
       }
     } finally {
       const log = openSync(`${runDir}/rest.log`, 'a');
-      const child = spawn(`${process.cwd()}/dev/bin/postgrest`, [`${runDir}/postgrest.conf`], { detached: true, stdio: ['ignore', log, log] });
+      const child = spawn(`${process.cwd()}/dev/bin/postgrest`, [`${runDir}/postgrest.conf`], {
+        detached: true,
+        stdio: ['ignore', log, log],
+      });
       child.unref();
       writeFileSync(`${runDir}/rest.pid`, String(child.pid));
     }

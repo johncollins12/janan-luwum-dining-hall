@@ -27,7 +27,11 @@ describe('server environment validation', () => {
     ['a non-Cloudflare verify URL', { TURNSTILE_VERIFY_URL: 'http://127.0.0.1:1/verify' }, /must be Cloudflare/],
     ['offline test widget', { NEXT_PUBLIC_TURNSTILE_MODE: 'offline-test' }, /must be widget/],
     ['Turnstile test secret', { TURNSTILE_SECRET_KEY: '1x0000000000000000000000000000000AA' }, /test key/],
-    ['Turnstile test site key', { NEXT_PUBLIC_TURNSTILE_SITE_KEY: '1x00000000000000000000AA' }, /site key is a test key/],
+    [
+      'Turnstile test site key',
+      { NEXT_PUBLIC_TURNSTILE_SITE_KEY: '1x00000000000000000000AA' },
+      /site key is a test key/,
+    ],
     ['http Supabase URL', { SUPABASE_URL: 'http://abc.supabase.co' }, /SUPABASE_URL must use https/],
     ['http site URL', { SITE_URL: 'http://dining.example.ug' }, /SITE_URL must use https/],
     ['unencrypted database URL', { FEEDBACK_DATABASE_URL: 'postgres://u:p@h:5432/db' }, /sslmode/],
@@ -37,16 +41,27 @@ describe('server environment validation', () => {
 
   it('refuses a service-role key in every environment', () => {
     for (const APP_ENV of ['development', 'test', 'production']) {
-      expect(() => parseServerEnv({ ...prod, APP_ENV, SUPABASE_PUBLISHABLE_KEY: jwt('service_role') })).toThrow(/secret/);
-      expect(() => parseServerEnv({ ...prod, APP_ENV, SUPABASE_PUBLISHABLE_KEY: 'sb_secret_abcdefghijklmnopqrst' })).toThrow(/secret/);
+      expect(() => parseServerEnv({ ...prod, APP_ENV, SUPABASE_PUBLISHABLE_KEY: jwt('service_role') })).toThrow(
+        /secret/,
+      );
+      expect(() =>
+        parseServerEnv({ ...prod, APP_ENV, SUPABASE_PUBLISHABLE_KEY: 'sb_secret_abcdefghijklmnopqrst' }),
+      ).toThrow(/secret/);
     }
   });
 
   it('allows local test services outside production only', () => {
-    const local = { ...prod, APP_ENV: 'test', SITE_URL: 'http://localhost:3000', SUPABASE_URL: 'http://127.0.0.1:54321',
-      FEEDBACK_DATABASE_URL: 'postgres://u:p@127.0.0.1:5432/db', TURNSTILE_SECRET_KEY: '1x0000000000000000000000000000000AA',
-      NEXT_PUBLIC_TURNSTILE_SITE_KEY: '1x00000000000000000000AA', NEXT_PUBLIC_TURNSTILE_MODE: 'offline-test',
-      TURNSTILE_VERIFY_URL: 'http://127.0.0.1:54324/turnstile/v0/siteverify' };
+    const local = {
+      ...prod,
+      APP_ENV: 'test',
+      SITE_URL: 'http://localhost:3000',
+      SUPABASE_URL: 'http://127.0.0.1:54321',
+      FEEDBACK_DATABASE_URL: 'postgres://u:p@127.0.0.1:5432/db',
+      TURNSTILE_SECRET_KEY: '1x0000000000000000000000000000000AA',
+      NEXT_PUBLIC_TURNSTILE_SITE_KEY: '1x00000000000000000000AA',
+      NEXT_PUBLIC_TURNSTILE_MODE: 'offline-test',
+      TURNSTILE_VERIFY_URL: 'http://127.0.0.1:54324/turnstile/v0/siteverify',
+    };
     expect(parseServerEnv(local).APP_ENV).toBe('test');
   });
 

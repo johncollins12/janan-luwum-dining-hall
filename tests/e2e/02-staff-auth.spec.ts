@@ -7,11 +7,15 @@ test.describe('staff sign-in and access control', () => {
     await page.getByLabel('Staff email').fill('nobody@staff.test');
     await page.getByLabel('Password').fill('wrong-password-123');
     await page.getByRole('button', { name: 'Sign in' }).click();
-    await expect(page.getByRole('alert').filter({ hasText: 'That email and password combination was not recognised.' })).toBeVisible();
+    await expect(
+      page.getByRole('alert').filter({ hasText: 'That email and password combination was not recognised.' }),
+    ).toBeVisible();
     await page.getByLabel('Staff email').fill(staff('admin').email);
     await page.getByLabel('Password').fill('wrong-password-123');
     await page.getByRole('button', { name: 'Sign in' }).click();
-    await expect(page.getByRole('alert').filter({ hasText: 'That email and password combination was not recognised.' })).toBeVisible();
+    await expect(
+      page.getByRole('alert').filter({ hasText: 'That email and password combination was not recognised.' }),
+    ).toBeVisible();
   });
 
   test('portal pages redirect to sign-in when signed out', async ({ page }) => {
@@ -58,7 +62,17 @@ test.describe('staff sign-in and access control', () => {
   test('administrator sees every area', async ({ page }) => {
     await signIn(page, 'admin');
     const nav = page.getByRole('navigation', { name: 'Staff portal' });
-    for (const l of ['Dashboard', 'Menu', 'Meal plans', 'Contacts', 'Announcements', 'Feedback', 'Staff', 'Audit log', 'My account']) {
+    for (const l of [
+      'Dashboard',
+      'Menu',
+      'Meal plans',
+      'Contacts',
+      'Announcements',
+      'Feedback',
+      'Staff',
+      'Audit log',
+      'My account',
+    ]) {
       await expect(nav.getByRole('link', { name: l })).toBeVisible();
     }
     await signOut(page);

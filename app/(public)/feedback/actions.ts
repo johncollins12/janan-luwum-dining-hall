@@ -31,7 +31,12 @@ export async function submitFeedback(_prev: FeedbackState, form: FormData): Prom
 
   const parsed = feedbackSchema.safeParse(raw);
   if (!parsed.success) {
-    return { status: 'error', message: 'Please check the highlighted fields.', errors: fieldErrors(parsed.error), values };
+    return {
+      status: 'error',
+      message: 'Please check the highlighted fields.',
+      errors: fieldErrors(parsed.error),
+      values,
+    };
   }
 
   const env = serverEnv();

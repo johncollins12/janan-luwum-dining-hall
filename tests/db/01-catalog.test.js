@@ -4,19 +4,35 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { createTestDb } from './helpers.js';
 
 let db, su;
-beforeAll(async () => { db = await createTestDb('catalog'); su = await db.superuser(); });
-afterAll(async () => { await db.close(); });
+beforeAll(async () => {
+  db = await createTestDb('catalog');
+  su = await db.superuser();
+});
+afterAll(async () => {
+  await db.close();
+});
 
-const TABLES = ['staff_profiles', 'staff_invariants', 'meal_periods', 'content_versions', 'menu_entries',
-  'offering_entries', 'contact_entries', 'announcements', 'feedback_submissions', 'feedback_rate_limits',
-  'audit_log'];
+const TABLES = [
+  'staff_profiles',
+  'staff_invariants',
+  'meal_periods',
+  'content_versions',
+  'menu_entries',
+  'offering_entries',
+  'contact_entries',
+  'announcements',
+  'feedback_submissions',
+  'feedback_rate_limits',
+  'audit_log',
+];
 const ROLES = `('anon','authenticated','feedback_writer','service_role','authenticator')`;
 
 describe('C0 migrations', () => {
   it('C0.01 all eleven tables exist, owned by the migration role', async () => {
     const { rows } = await su.query(
       `SELECT relname, relowner::regrole::text AS owner FROM pg_class
-       WHERE relnamespace = 'public'::regnamespace AND relkind = 'r' ORDER BY relname`);
+       WHERE relnamespace = 'public'::regnamespace AND relkind = 'r' ORDER BY relname`,
+    );
     expect(rows.map((r) => r.relname).sort()).toEqual([...TABLES].sort());
     expect(new Set(rows.map((r) => r.owner))).toEqual(new Set(['app_owner']));
   });
@@ -38,7 +54,8 @@ describe('C1 row-level security', () => {
   it('C1.01 RLS enabled on every table and forced on none (A-7 deferred)', async () => {
     const { rows } = await su.query(
       `SELECT relname, relrowsecurity, relforcerowsecurity FROM pg_class
-       WHERE relnamespace = 'public'::regnamespace AND relkind = 'r'`);
+       WHERE relnamespace = 'public'::regnamespace AND relkind = 'r'`,
+    );
     for (const r of rows) {
       expect(r.relrowsecurity, r.relname).toBe(true);
       expect(r.relforcerowsecurity, r.relname).toBe(false);
@@ -48,7 +65,8 @@ describe('C1 row-level security', () => {
   it('C1.02 policy set matches the design exactly', async () => {
     const { rows } = await su.query(
       `SELECT tablename || '.' || policyname || ':' || cmd || ':' || array_to_string(roles, ',') AS p
-       FROM pg_policies WHERE schemaname = 'public' ORDER BY 1`);
+       FROM pg_policies WHERE schemaname = 'public' ORDER BY 1`,
+    );
     expect(rows.map((r) => r.p)).toEqual([
       'announcements.an_public_read:SELECT:anon',
       'announcements.an_staff_delete:DELETE:authenticated',
@@ -125,19 +143,25 @@ describe('C2 privileges', () => {
     const got = Object.fromEntries(rows.map((r) => [r.k, r.cols]));
     expect(got).toEqual({
       'anon:announcements:SELECT': 'body,ends_at,id,starts_at,status,title',
-      'anon:contact_entries:SELECT': 'account_name,bank_name,id,kind,label,meal_period,show_publicly,sort_order,value,version_id',
+      'anon:contact_entries:SELECT':
+        'account_name,bank_name,id,kind,label,meal_period,show_publicly,sort_order,value,version_id',
       'anon:content_versions:SELECT': 'id,published_at,section,status',
       'anon:menu_entries:SELECT': 'day_of_week,id,meal_period,name,note,position,source_label,version_id',
-      'anon:offering_entries:SELECT': 'code,id,inclusions_text,kind,price_basis,price_ugx,public_name,show_publicly,sort_order,version_id',
+      'anon:offering_entries:SELECT':
+        'code,id,inclusions_text,kind,price_basis,price_ugx,public_name,show_publicly,sort_order,version_id',
       'authenticated:announcements:INSERT': 'body,ends_at,starts_at,title',
       'authenticated:announcements:UPDATE': 'body,ends_at,starts_at,title',
-      'authenticated:contact_entries:INSERT': 'account_name,bank_name,kind,label,meal_period,show_publicly,sort_order,value,version_id',
-      'authenticated:contact_entries:UPDATE': 'account_name,bank_name,kind,label,meal_period,show_publicly,sort_order,value',
+      'authenticated:contact_entries:INSERT':
+        'account_name,bank_name,kind,label,meal_period,show_publicly,sort_order,value,version_id',
+      'authenticated:contact_entries:UPDATE':
+        'account_name,bank_name,kind,label,meal_period,show_publicly,sort_order,value',
       'authenticated:feedback_submissions:UPDATE': 'internal_note,status',
       'authenticated:menu_entries:INSERT': 'day_of_week,meal_period,name,note,position,source_label,version_id',
       'authenticated:menu_entries:UPDATE': 'day_of_week,meal_period,name,note,position,source_label',
-      'authenticated:offering_entries:INSERT': 'code,dev_label,inclusions_text,kind,price_basis,price_ugx,public_name,show_publicly,sort_order,version_id',
-      'authenticated:offering_entries:UPDATE': 'code,dev_label,inclusions_text,kind,price_basis,price_ugx,public_name,show_publicly,sort_order',
+      'authenticated:offering_entries:INSERT':
+        'code,dev_label,inclusions_text,kind,price_basis,price_ugx,public_name,show_publicly,sort_order,version_id',
+      'authenticated:offering_entries:UPDATE':
+        'code,dev_label,inclusions_text,kind,price_basis,price_ugx,public_name,show_publicly,sort_order',
       'authenticated:staff_profiles:SELECT': 'created_at,deactivated_at,full_name,id,role,status,updated_at',
       'authenticated:staff_profiles:UPDATE': 'full_name',
     });
@@ -152,13 +176,26 @@ describe('C2 privileges', () => {
                        WHERE x.privilege_type = 'EXECUTE'
                          AND (x.grantee = 0 OR x.grantee::regrole::text IN ${ROLES})), '') AS execs
       FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace ORDER BY 1`);
-    const forAuth = ['activate_staff', 'archive_announcement', 'create_draft', 'current_staff_role',
-      'deactivate_staff', 'discard_draft', 'publish_announcement', 'publish_version', 'reopen_version',
-      'set_staff_role', 'verify_version'];
+    const forAuth = [
+      'activate_staff',
+      'archive_announcement',
+      'create_draft',
+      'current_staff_role',
+      'deactivate_staff',
+      'discard_draft',
+      'publish_announcement',
+      'publish_version',
+      'reopen_version',
+      'set_staff_role',
+      'verify_version',
+    ];
     for (const r of rows) {
       expect(r.default_acl, `${r.proname} must not rely on default PUBLIC execute`).toBe(false);
-      const expected = forAuth.includes(r.proname) ? 'authenticated'
-        : r.proname === 'submit_feedback' ? 'feedback_writer' : '';
+      const expected = forAuth.includes(r.proname)
+        ? 'authenticated'
+        : r.proname === 'submit_feedback'
+          ? 'feedback_writer'
+          : '';
       expect(r.execs, r.proname).toBe(expected);
     }
   });
@@ -183,8 +220,15 @@ describe('C2 privileges', () => {
               WHERE s.setrole = r.oid) AS settings,
              (SELECT count(*)::int FROM pg_auth_members m WHERE m.member = r.oid) AS memberships
       FROM pg_roles r WHERE rolname = 'feedback_writer'`);
-    expect(rows[0]).toMatchObject({ rolsuper: false, rolcreaterole: false, rolcreatedb: false,
-      rolbypassrls: false, rolcanlogin: true, rolconnlimit: 5, memberships: 0 });
+    expect(rows[0]).toMatchObject({
+      rolsuper: false,
+      rolcreaterole: false,
+      rolcreatedb: false,
+      rolbypassrls: false,
+      rolcanlogin: true,
+      rolconnlimit: 5,
+      memberships: 0,
+    });
     expect(rows[0].settings).toContain('statement_timeout=5s');
   });
 

@@ -18,7 +18,13 @@ export async function staffClient(): Promise<SupabaseClient> {
       setAll: (list) => {
         try {
           for (const { name, value, options } of list) {
-            store.set(name, value, { ...options, httpOnly: true, sameSite: 'lax', secure: env.APP_ENV === 'production', path: '/' });
+            store.set(name, value, {
+              ...options,
+              httpOnly: true,
+              sameSite: 'lax',
+              secure: env.APP_ENV === 'production',
+              path: '/',
+            });
           }
         } catch {
           // Called from a Server Component: cookies are read-only there; middleware refreshes them.

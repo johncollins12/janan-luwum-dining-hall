@@ -6,7 +6,15 @@ const tones: Record<Tone, string> = {
   error: 'border-red-700/40 bg-red-50 text-red-900',
 };
 
-export function Notice({ tone = 'info', title, children }: { tone?: Tone; title?: string; children?: React.ReactNode }) {
+export function Notice({
+  tone = 'info',
+  title,
+  children,
+}: {
+  tone?: Tone;
+  title?: string;
+  children?: React.ReactNode;
+}) {
   const live = tone === 'error' ? 'alert' : 'status';
   return (
     <div role={live} className={`rounded-xl border-l-4 border p-4 ${tones[tone]}`}>

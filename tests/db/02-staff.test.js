@@ -24,29 +24,44 @@ beforeAll(async () => {
   api.pending = await db.api(u.pending);
   api.anon = await db.api(null);
 });
-afterAll(async () => { await db.close(); });
+afterAll(async () => {
+  await db.close();
+});
 
 const profile = async (id) => (await su.query('SELECT * FROM public.staff_profiles WHERE id = $1', [id])).rows[0];
 
 describe('T1 staff role escalation', () => {
   it('T1.01 editor updates own full_name', async () => {
-    const r = await api.editor.query(`UPDATE public.staff_profiles SET full_name = 'Editor Renamed' WHERE id = $1`, [u.editor]);
+    const r = await api.editor.query(`UPDATE public.staff_profiles SET full_name = 'Editor Renamed' WHERE id = $1`, [
+      u.editor,
+    ]);
     expect(r.rowCount).toBe(1);
     expect((await profile(u.editor)).full_name).toBe('Editor Renamed');
   });
 
   it('T1.02 editor cannot update own role directly', async () => {
-    await expectPgError(api.editor.query(`UPDATE public.staff_profiles SET role = 'administrator' WHERE id = $1`, [u.editor]), '42501');
+    await expectPgError(
+      api.editor.query(`UPDATE public.staff_profiles SET role = 'administrator' WHERE id = $1`, [u.editor]),
+      '42501',
+    );
     expect((await profile(u.editor)).role).toBe('content_editor');
   });
 
   it('T1.03 editor cannot update own status or deactivated_at directly', async () => {
-    await expectPgError(api.editor.query(`UPDATE public.staff_profiles SET status = 'deactivated' WHERE id = $1`, [u.editor]), '42501');
-    await expectPgError(api.editor.query(`UPDATE public.staff_profiles SET deactivated_at = now() WHERE id = $1`, [u.editor]), '42501');
+    await expectPgError(
+      api.editor.query(`UPDATE public.staff_profiles SET status = 'deactivated' WHERE id = $1`, [u.editor]),
+      '42501',
+    );
+    await expectPgError(
+      api.editor.query(`UPDATE public.staff_profiles SET deactivated_at = now() WHERE id = $1`, [u.editor]),
+      '42501',
+    );
   });
 
   it("T1.04 editor cannot update another user's full_name (0 rows)", async () => {
-    const r = await api.editor.query(`UPDATE public.staff_profiles SET full_name = 'Hacked' WHERE id = $1`, [u.reviewer]);
+    const r = await api.editor.query(`UPDATE public.staff_profiles SET full_name = 'Hacked' WHERE id = $1`, [
+      u.reviewer,
+    ]);
     expect(r.rowCount).toBe(0);
     expect((await profile(u.reviewer)).full_name).toBe('reviewer');
   });
@@ -70,11 +85,17 @@ describe('T1 staff role escalation', () => {
     await expectPgError(api.anon.query('SELECT * FROM public.staff_profiles'), '42501');
     await expectPgError(api.anon.query(`UPDATE public.staff_profiles SET full_name = 'x'`), '42501');
     await expectPgError(api.anon.query(`DELETE FROM public.staff_profiles`), '42501');
-    await expectPgError(api.anon.query(`INSERT INTO public.staff_profiles (id, full_name) VALUES (gen_random_uuid(), 'x')`), '42501');
+    await expectPgError(
+      api.anon.query(`INSERT INTO public.staff_profiles (id, full_name) VALUES (gen_random_uuid(), 'x')`),
+      '42501',
+    );
   });
 
   it("T1.09 administrator cannot update another user's role directly", async () => {
-    await expectPgError(api.admin.query(`UPDATE public.staff_profiles SET role = 'administrator' WHERE id = $1`, [u.editor]), '42501');
+    await expectPgError(
+      api.admin.query(`UPDATE public.staff_profiles SET role = 'administrator' WHERE id = $1`, [u.editor]),
+      '42501',
+    );
   });
 
   it('T1.10 administrator activates a pending user through the function, audited', async () => {
@@ -84,7 +105,9 @@ describe('T1 staff role escalation', () => {
     expect([p.status, p.role]).toEqual(['active', 'feedback_reviewer']);
     const { rows } = await su.query(
       `SELECT actor_id, actor_role, changed_columns FROM public.audit_log
-       WHERE table_name = 'staff_profiles' AND record_key = $1 AND action = 'update' ORDER BY id DESC LIMIT 1`, [extra]);
+       WHERE table_name = 'staff_profiles' AND record_key = $1 AND action = 'update' ORDER BY id DESC LIMIT 1`,
+      [extra],
+    );
     expect(rows[0].actor_id).toBe(u.admin);
     expect(rows[0].actor_role).toBe('administrator');
     expect(rows[0].changed_columns).toEqual(expect.arrayContaining(['role', 'status']));
@@ -138,7 +161,10 @@ describe('T1 staff role escalation', () => {
       await activateAs(await t.api(a), e, 'content_editor');
       await town.query('GRANT UPDATE (role, status) ON public.staff_profiles TO authenticated');
       const eApi = await t.api(e);
-      const err = await expectPgError(eApi.query(`UPDATE public.staff_profiles SET role = 'administrator' WHERE id = $1`, [e]), '42501');
+      const err = await expectPgError(
+        eApi.query(`UPDATE public.staff_profiles SET role = 'administrator' WHERE id = $1`, [e]),
+        '42501',
+      );
       expect(err.message).toMatch(/only through administrator functions/);
       const { rows } = await tsu.query('SELECT role FROM public.staff_profiles WHERE id = $1', [e]);
       expect(rows[0].role).toBe('content_editor');
@@ -150,23 +176,34 @@ describe('T1 staff role escalation', () => {
   it('T1.16 reactivation: blocked for API sessions even with the flag; owner procedure works and is audited', async () => {
     // API session sets the flag itself (possible in raw SQL; PostgREST exposes no SET) and tries every path.
     await api.admin.query(`SELECT set_config('app.staff_reactivation', 'on', false)`);
-    await expectPgError(api.admin.query(`UPDATE public.staff_profiles SET status = 'active' WHERE id = $1`, [u.victim]), '42501');
+    await expectPgError(
+      api.admin.query(`UPDATE public.staff_profiles SET status = 'active' WHERE id = $1`, [u.victim]),
+      '42501',
+    );
     await expectPgError(api.admin.query(`SELECT public.activate_staff($1, 'content_editor')`, [u.victim]), 'P0001');
     await api.admin.query(`SELECT set_config('app.staff_reactivation', '', false)`);
 
     // Owner without the flag: rejected.
-    await expectPgError(owner.query(
-      `UPDATE public.staff_profiles SET status = 'active', deactivated_at = NULL WHERE id = $1`, [u.victim]), '42501');
+    await expectPgError(
+      owner.query(`UPDATE public.staff_profiles SET status = 'active', deactivated_at = NULL WHERE id = $1`, [
+        u.victim,
+      ]),
+      '42501',
+    );
 
     // Documented owner procedure.
     await owner.query('BEGIN');
     await owner.query(`SET LOCAL app.staff_reactivation = 'on'`);
-    await owner.query(`UPDATE public.staff_profiles SET status = 'active', deactivated_at = NULL WHERE id = $1`, [u.victim]);
+    await owner.query(`UPDATE public.staff_profiles SET status = 'active', deactivated_at = NULL WHERE id = $1`, [
+      u.victim,
+    ]);
     await owner.query('COMMIT');
     expect((await profile(u.victim)).status).toBe('active');
     const { rows } = await su.query(
       `SELECT actor_id, actor_role FROM public.audit_log
-       WHERE table_name = 'staff_profiles' AND record_key = $1 ORDER BY id DESC LIMIT 1`, [u.victim]);
+       WHERE table_name = 'staff_profiles' AND record_key = $1 ORDER BY id DESC LIMIT 1`,
+      [u.victim],
+    );
     expect(rows[0]).toEqual({ actor_id: null, actor_role: 'app_owner' });
   });
 
@@ -186,7 +223,9 @@ describe('T1 staff role escalation', () => {
 
   it('T1.19 finding F-1: a direct-login role cannot impersonate staff by setting JWT claims', async () => {
     const w = await db.writer();
-    await w.query(`SELECT set_config('request.jwt.claims', $1, false)`, [JSON.stringify({ sub: u.admin, role: 'authenticated' })]);
+    await w.query(`SELECT set_config('request.jwt.claims', $1, false)`, [
+      JSON.stringify({ sub: u.admin, role: 'authenticated' }),
+    ]);
     await expectPgError(w.query('SELECT public.current_staff_role()'), '42501');
     await expectPgError(w.query(`SELECT public.set_staff_role($1, 'administrator')`, [u.editor]), '42501');
     // Even an owner session with forged claims resolves no staff role.

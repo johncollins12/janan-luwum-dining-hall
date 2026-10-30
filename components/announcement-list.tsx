@@ -12,7 +12,9 @@ export function AnnouncementList({ items }: { items: Announcement[] }) {
   if (live.length === 0) return null;
   return (
     <section aria-labelledby="announcements-heading" className="container-page mt-8">
-      <h2 id="announcements-heading" className="sr-only">Announcements</h2>
+      <h2 id="announcements-heading" className="sr-only">
+        Announcements
+      </h2>
       <div className="grid gap-3">
         {live.map((a) => (
           <article key={a.id} className="rounded-xl border-l-4 border-sun-400 bg-white p-4 shadow-sm">

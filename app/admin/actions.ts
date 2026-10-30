@@ -27,7 +27,11 @@ const opt = (f: FormData, k: string) => {
   return v === '' ? null : v;
 };
 const uuid = z.uuid();
-const SECTION_PATH: Record<Section, string> = { menu: '/admin/menu', offerings: '/admin/offerings', contacts: '/admin/contacts' };
+const SECTION_PATH: Record<Section, string> = {
+  menu: '/admin/menu',
+  offerings: '/admin/offerings',
+  contacts: '/admin/contacts',
+};
 const sectionSchema = z.enum(['menu', 'offerings', 'contacts']);
 
 function parseOr<T>(path: string, schema: z.ZodType<T>, value: unknown): T {
@@ -44,9 +48,18 @@ export async function createDraft(form: FormData) {
   const source = opt(form, 'source');
   const path = SECTION_PATH[section];
   const { db } = await requireStaff();
-  const { error } = await db.rpc('create_draft', { p_section: section, p_source: source ? parseOr(path, uuid, source) : null });
+  const { error } = await db.rpc('create_draft', {
+    p_section: section,
+    p_source: source ? parseOr(path, uuid, source) : null,
+  });
   check(path, error);
-  back(path, 'notice', source ? 'A new draft was created from that earlier version.' : 'Draft created. The public site is unchanged until you publish.');
+  back(
+    path,
+    'notice',
+    source
+      ? 'A new draft was created from that earlier version.'
+      : 'Draft created. The public site is unchanged until you publish.',
+  );
 }
 
 export async function discardDraft(form: FormData) {
@@ -87,9 +100,15 @@ export async function publishVersion(form: FormData) {
   const { db } = await requireStaff();
   if (section === 'menu') {
     // Editorial guard: seeded items still awaiting a management answer cannot go live.
-    const { data, error } = await db.from('menu_entries').select('id').eq('version_id', id).ilike('note', 'CONFIRM:%').limit(1);
+    const { data, error } = await db
+      .from('menu_entries')
+      .select('id')
+      .eq('version_id', id)
+      .ilike('note', 'CONFIRM:%')
+      .limit(1);
     check(path, error);
-    if (data && data.length) back(path, 'error', 'Some items are still marked CONFIRM. Resolve or remove those notes before publishing.');
+    if (data && data.length)
+      back(path, 'error', 'Some items are still marked CONFIRM. Resolve or remove those notes before publishing.');
   }
   const { error } = await db.rpc('publish_version', { p_id: id });
   check(path, error);
@@ -120,12 +139,21 @@ export async function addMenuEntry(form: FormData) {
   const path = '/admin/menu';
   const version_id = parseOr(path, uuid, str(form, 'version_id'));
   const v = parseOr(path, menuEntry, {
-    day_of_week: str(form, 'day_of_week'), meal_period: str(form, 'meal_period'),
-    name: str(form, 'name'), source_label: opt(form, 'source_label'), note: opt(form, 'note'),
+    day_of_week: str(form, 'day_of_week'),
+    meal_period: str(form, 'meal_period'),
+    name: str(form, 'name'),
+    source_label: opt(form, 'source_label'),
+    note: opt(form, 'note'),
   });
   const { db } = await requireStaff(['administrator', 'content_editor']);
-  const { data: last } = await db.from('menu_entries').select('position').eq('version_id', version_id)
-    .eq('day_of_week', v.day_of_week).eq('meal_period', v.meal_period).order('position', { ascending: false }).limit(1);
+  const { data: last } = await db
+    .from('menu_entries')
+    .select('position')
+    .eq('version_id', version_id)
+    .eq('day_of_week', v.day_of_week)
+    .eq('meal_period', v.meal_period)
+    .order('position', { ascending: false })
+    .limit(1);
   const position = (last?.[0]?.position ?? 0) + 1;
   const { error } = await db.from('menu_entries').insert({ ...v, version_id, position });
   check(path, error);
@@ -137,7 +165,9 @@ export async function updateMenuEntry(form: FormData) {
   const id = parseOr(path, uuid, str(form, 'id'));
   const day = str(form, 'day_of_week');
   const v = parseOr(path, menuEntry.pick({ name: true, source_label: true, note: true }), {
-    name: str(form, 'name'), source_label: opt(form, 'source_label'), note: opt(form, 'note'),
+    name: str(form, 'name'),
+    source_label: opt(form, 'source_label'),
+    note: opt(form, 'note'),
   });
   const { db } = await requireStaff(['administrator', 'content_editor']);
   const { error } = await db.from('menu_entries').update(v).eq('id', id);
@@ -162,15 +192,30 @@ export async function moveMenuEntry(form: FormData) {
   const dir = str(form, 'dir') === 'up' ? 'up' : 'down';
   const day = str(form, 'day_of_week');
   const { db } = await requireStaff(['administrator', 'content_editor']);
-  const { data: me, error: e1 } = await db.from('menu_entries').select('id, version_id, day_of_week, meal_period, position').eq('id', id).single();
+  const { data: me, error: e1 } = await db
+    .from('menu_entries')
+    .select('id, version_id, day_of_week, meal_period, position')
+    .eq('id', id)
+    .single();
   check(path, e1);
-  let q = db.from('menu_entries').select('id, position').eq('version_id', me!.version_id)
-    .eq('day_of_week', me!.day_of_week).eq('meal_period', me!.meal_period);
-  q = dir === 'up' ? q.lt('position', me!.position).order('position', { ascending: false }) : q.gt('position', me!.position).order('position');
+  let q = db
+    .from('menu_entries')
+    .select('id, position')
+    .eq('version_id', me!.version_id)
+    .eq('day_of_week', me!.day_of_week)
+    .eq('meal_period', me!.meal_period);
+  q =
+    dir === 'up'
+      ? q.lt('position', me!.position).order('position', { ascending: false })
+      : q.gt('position', me!.position).order('position');
   const { data: other } = await q.limit(1);
   const n = other?.[0];
   if (!n) back(`${path}?day=${day}`, 'notice', 'Already at the end of the list.');
-  for (const [rid, pos] of [[me!.id, 32000], [n.id, me!.position], [me!.id, n.position]] as const) {
+  for (const [rid, pos] of [
+    [me!.id, 32000],
+    [n.id, me!.position],
+    [me!.id, n.position],
+  ] as const) {
     const { error } = await db.from('menu_entries').update({ position: pos }).eq('id', rid);
     check(path, error);
   }
@@ -181,7 +226,10 @@ export async function moveMenuEntry(form: FormData) {
 // Offerings (Administrator only; verification required before publication)
 // ---------------------------------------------------------------------------
 const offeringSchema = z.object({
-  code: z.string().trim().regex(/^[A-Z0-9-]{2,20}$/, 'Codes use capital letters, digits and hyphens (2–20).'),
+  code: z
+    .string()
+    .trim()
+    .regex(/^[A-Z0-9-]{2,20}$/, 'Codes use capital letters, digits and hyphens (2–20).'),
   kind: z.enum(['semester_plan', 'walk_in', 'snacks', 'takeaway']),
   dev_label: z.string().trim().min(1, 'Enter an internal label.').max(60),
   public_name: z.string().trim().max(60).nullable(),
@@ -195,9 +243,15 @@ const offeringSchema = z.object({
 function offeringFrom(form: FormData) {
   const price = str(form, 'price_ugx').replace(/[\s,]/g, '');
   return {
-    code: str(form, 'code').toUpperCase(), kind: str(form, 'kind'), dev_label: str(form, 'dev_label'),
-    public_name: opt(form, 'public_name'), price_ugx: price === '' ? null : price, price_basis: opt(form, 'price_basis'),
-    inclusions_text: str(form, 'inclusions_text'), show_publicly: form.get('show_publicly') === 'on', sort_order: str(form, 'sort_order') || '0',
+    code: str(form, 'code').toUpperCase(),
+    kind: str(form, 'kind'),
+    dev_label: str(form, 'dev_label'),
+    public_name: opt(form, 'public_name'),
+    price_ugx: price === '' ? null : price,
+    price_basis: opt(form, 'price_basis'),
+    inclusions_text: str(form, 'inclusions_text'),
+    show_publicly: form.get('show_publicly') === 'on',
+    sort_order: str(form, 'sort_order') || '0',
   };
 }
 
@@ -207,7 +261,10 @@ export async function saveOffering(form: FormData) {
   const id = opt(form, 'id');
   const { db } = await requireStaff(['administrator']);
   const { error } = id
-    ? await db.from('offering_entries').update(v).eq('id', parseOr(path, uuid, id))
+    ? await db
+        .from('offering_entries')
+        .update(v)
+        .eq('id', parseOr(path, uuid, id))
     : await db.from('offering_entries').insert({ ...v, version_id: parseOr(path, uuid, str(form, 'version_id')) });
   check(path, error);
   back(path, 'notice', id ? 'Offering saved in the draft.' : 'Offering added to the draft.');
@@ -239,14 +296,22 @@ const contactSchema = z.object({
 export async function saveContact(form: FormData) {
   const path = '/admin/contacts';
   const v = parseOr(path, contactSchema, {
-    kind: str(form, 'kind'), meal_period: opt(form, 'meal_period'), label: str(form, 'label'), value: str(form, 'value'),
-    account_name: opt(form, 'account_name'), bank_name: opt(form, 'bank_name'),
-    show_publicly: form.get('show_publicly') === 'on', sort_order: str(form, 'sort_order') || '0',
+    kind: str(form, 'kind'),
+    meal_period: opt(form, 'meal_period'),
+    label: str(form, 'label'),
+    value: str(form, 'value'),
+    account_name: opt(form, 'account_name'),
+    bank_name: opt(form, 'bank_name'),
+    show_publicly: form.get('show_publicly') === 'on',
+    sort_order: str(form, 'sort_order') || '0',
   });
   const id = opt(form, 'id');
   const { db } = await requireStaff(['administrator']);
   const { error } = id
-    ? await db.from('contact_entries').update(v).eq('id', parseOr(path, uuid, id))
+    ? await db
+        .from('contact_entries')
+        .update(v)
+        .eq('id', parseOr(path, uuid, id))
     : await db.from('contact_entries').insert({ ...v, version_id: parseOr(path, uuid, str(form, 'version_id')) });
   check(path, error);
   back(path, 'notice', id ? 'Contact saved in the draft.' : 'Contact added to the draft.');
@@ -271,7 +336,9 @@ const announcementSchema = z
     starts_at: z.iso.datetime({ offset: true }),
     ends_at: z.iso.datetime({ offset: true }).nullable(),
   })
-  .refine((a) => !a.ends_at || Date.parse(a.ends_at) > Date.parse(a.starts_at), { message: 'The end must be after the start.' });
+  .refine((a) => !a.ends_at || Date.parse(a.ends_at) > Date.parse(a.starts_at), {
+    message: 'The end must be after the start.',
+  });
 
 /** datetime-local inputs carry no zone; staff enter Kampala time (UTC+3, no daylight saving). */
 function kampala(v: string | null): string | null {
@@ -281,13 +348,18 @@ function kampala(v: string | null): string | null {
 export async function saveAnnouncement(form: FormData) {
   const path = '/admin/announcements';
   const v = parseOr(path, announcementSchema, {
-    title: str(form, 'title'), body: str(form, 'body'),
-    starts_at: kampala(opt(form, 'starts_at')) ?? new Date().toISOString(), ends_at: kampala(opt(form, 'ends_at')),
+    title: str(form, 'title'),
+    body: str(form, 'body'),
+    starts_at: kampala(opt(form, 'starts_at')) ?? new Date().toISOString(),
+    ends_at: kampala(opt(form, 'ends_at')),
   });
   const id = opt(form, 'id');
   const { db } = await requireStaff(['administrator', 'content_editor']);
   const { error } = id
-    ? await db.from('announcements').update(v).eq('id', parseOr(path, uuid, id))
+    ? await db
+        .from('announcements')
+        .update(v)
+        .eq('id', parseOr(path, uuid, id))
     : await db.from('announcements').insert(v);
   check(path, error);
   back(path, 'notice', id ? 'Announcement saved.' : 'Announcement saved as a draft.');
@@ -313,7 +385,11 @@ export async function deleteAnnouncement(form: FormData) {
   const { db } = await requireStaff(['administrator', 'content_editor']);
   const { error, count } = await db.from('announcements').delete({ count: 'exact' }).eq('id', id);
   check(path, error);
-  back(path, count ? 'notice' : 'error', count ? 'Draft deleted.' : 'Only drafts can be deleted; archive a published announcement instead.');
+  back(
+    path,
+    count ? 'notice' : 'error',
+    count ? 'Draft deleted.' : 'Only drafts can be deleted; archive a published announcement instead.',
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -322,10 +398,14 @@ export async function deleteAnnouncement(form: FormData) {
 export async function updateFeedback(form: FormData) {
   const id = parseOr('/admin/feedback', uuid, str(form, 'id'));
   const path = `/admin/feedback/${id}`;
-  const v = parseOr(path, z.object({
-    status: z.enum(['new', 'in_review', 'resolved', 'archived']),
-    internal_note: z.string().trim().max(2000, 'Notes can be at most 2,000 characters.').nullable(),
-  }), { status: str(form, 'status'), internal_note: opt(form, 'internal_note') });
+  const v = parseOr(
+    path,
+    z.object({
+      status: z.enum(['new', 'in_review', 'resolved', 'archived']),
+      internal_note: z.string().trim().max(2000, 'Notes can be at most 2,000 characters.').nullable(),
+    }),
+    { status: str(form, 'status'), internal_note: opt(form, 'internal_note') },
+  );
   const { db } = await requireStaff(['administrator', 'feedback_reviewer']);
   const { error } = await db.from('feedback_submissions').update(v).eq('id', id);
   check(path, error);
@@ -369,7 +449,8 @@ export async function setStaffRole(form: FormData) {
 export async function deactivateStaff(form: FormData) {
   const path = '/admin/staff';
   const id = parseOr(path, uuid, str(form, 'id'));
-  if (form.get('confirm') !== 'on') back(path, 'error', 'Tick the confirmation box to deactivate. This cannot be undone in the portal.');
+  if (form.get('confirm') !== 'on')
+    back(path, 'error', 'Tick the confirmation box to deactivate. This cannot be undone in the portal.');
   const { db } = await requireStaff(['administrator']);
   const { error } = await db.rpc('deactivate_staff', { p_id: id });
   check(path, error);

@@ -3,7 +3,12 @@ import { AnnouncementList } from '@/components/announcement-list';
 import { TodayMenu } from '@/components/menu-browser';
 import { OfferingCards } from '@/components/offering-cards';
 import { site } from '@/content/site';
-import { getPublishedAnnouncements, getPublishedContacts, getPublishedMenu, getPublishedOfferings } from '@/lib/data/public';
+import {
+  getPublishedAnnouncements,
+  getPublishedContacts,
+  getPublishedMenu,
+  getPublishedOfferings,
+} from '@/lib/data/public';
 
 // A-14: time-based refresh (see lib/data/public.ts). Must be a literal for Next.js.
 export const revalidate = 15;
@@ -23,7 +28,12 @@ export default async function HomePage() {
           <p className="text-sm font-semibold tracking-wide text-sun-300 uppercase">{site.university}</p>
           <h1 className="mt-2 max-w-3xl text-4xl font-extrabold leading-tight sm:text-5xl">{site.name}</h1>
           <p className="mt-4 max-w-2xl text-lg text-white/90">
-            Breakfast, lunch and dinner for {site.servesGroups.map((g) => g.toLowerCase()).join(', ').replace(/, ([^,]*)$/, ' and $1')}.
+            Breakfast, lunch and dinner for{' '}
+            {site.servesGroups
+              .map((g) => g.toLowerCase())
+              .join(', ')
+              .replace(/, ([^,]*)$/, ' and $1')}
+            .
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Link href="/menu" className="btn bg-sun-400 text-navy-900 no-underline hover:bg-sun-300">
@@ -40,8 +50,12 @@ export default async function HomePage() {
 
       <section aria-labelledby="today-heading" className="container-page mt-12">
         <div className="flex flex-wrap items-end justify-between gap-2">
-          <h2 id="today-heading" className="text-2xl font-bold">Today’s menu</h2>
-          <Link href="/menu" className="font-semibold text-plum-700">Full weekly menu</Link>
+          <h2 id="today-heading" className="text-2xl font-bold">
+            Today’s menu
+          </h2>
+          <Link href="/menu" className="font-semibold text-plum-700">
+            Full weekly menu
+          </Link>
         </div>
         <div className="mt-4">
           {menu.entries.length ? (
@@ -54,8 +68,12 @@ export default async function HomePage() {
 
       <section aria-labelledby="plans-heading" className="container-page mt-14">
         <div className="flex flex-wrap items-end justify-between gap-2">
-          <h2 id="plans-heading" className="text-2xl font-bold">Meal plans and walk-in meals</h2>
-          <Link href="/meal-plans" className="font-semibold text-plum-700">All options</Link>
+          <h2 id="plans-heading" className="text-2xl font-bold">
+            Meal plans and walk-in meals
+          </h2>
+          <Link href="/meal-plans" className="font-semibold text-plum-700">
+            All options
+          </Link>
         </div>
         <div className="mt-4">
           <OfferingCards entries={offerings.entries} phone={phone?.value ?? null} compact />
@@ -65,7 +83,9 @@ export default async function HomePage() {
       <section aria-labelledby="visit-heading" className="container-page mt-14">
         <div className="card grid gap-4 sm:grid-cols-2 sm:items-center">
           <div>
-            <h2 id="visit-heading" className="text-2xl font-bold">Visit us</h2>
+            <h2 id="visit-heading" className="text-2xl font-bold">
+              Visit us
+            </h2>
             <p className="mt-2 text-navy-700">{site.locationText}</p>
             <p className="mt-1 text-navy-700">Open to {site.servesGroups.join(', ').toLowerCase()}.</p>
           </div>
@@ -75,8 +95,12 @@ export default async function HomePage() {
                 Call {phone.value}
               </a>
             )}
-            <Link href="/contact" className="btn-secondary no-underline">Contact and location</Link>
-            <Link href="/feedback" className="btn-quiet no-underline">Give feedback</Link>
+            <Link href="/contact" className="btn-secondary no-underline">
+              Contact and location
+            </Link>
+            <Link href="/feedback" className="btn-quiet no-underline">
+              Give feedback
+            </Link>
           </div>
         </div>
       </section>

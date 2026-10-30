@@ -9,7 +9,8 @@ function itemsFor(entries: MenuEntry[], day: number, meal: MealPeriod) {
 }
 
 function MealList({ items, meal }: { items: MenuEntry[]; meal: MealPeriod }) {
-  if (items.length === 0) return <p className="text-sm text-navy-500">No {MEAL_LABEL[meal].toLowerCase()} items listed.</p>;
+  if (items.length === 0)
+    return <p className="text-sm text-navy-500">No {MEAL_LABEL[meal].toLowerCase()} items listed.</p>;
   return (
     <ul className="grid gap-2">
       {items.map((i) => (
@@ -27,7 +28,9 @@ export function WeekGrid({ entries }: { entries: MenuEntry[] }) {
     <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
       {DAYS.map((d, day) => (
         <section key={d} aria-labelledby={`week-${day}`} className="card">
-          <h3 id={`week-${day}`} className="text-lg font-bold text-plum-800">{d}</h3>
+          <h3 id={`week-${day}`} className="text-lg font-bold text-plum-800">
+            {d}
+          </h3>
           {MEAL_PERIODS.map((m) => (
             <div key={m} className="mt-3">
               <h4 className="eyebrow">{MEAL_LABEL[m]}</h4>
@@ -145,7 +148,9 @@ export function TodayMenu({ entries }: { entries: MenuEntry[] }) {
       <div className="grid gap-4 md:grid-cols-3">
         {MEAL_PERIODS.map((m) => (
           <section key={m} aria-labelledby={`today-${m}`} className="card">
-            <h3 id={`today-${m}`} className="eyebrow">{MEAL_LABEL[m]}</h3>
+            <h3 id={`today-${m}`} className="eyebrow">
+              {MEAL_LABEL[m]}
+            </h3>
             <div className="mt-2">
               <MealList items={itemsFor(entries, day, m)} meal={m} />
             </div>

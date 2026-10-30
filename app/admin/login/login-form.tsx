@@ -10,14 +10,35 @@ export function LoginForm() {
     <form action={action} className="grid gap-4">
       {state.error && <Notice tone="error" title={state.error} />}
       <div>
-        <label htmlFor="email" className="field-label">Staff email</label>
-        <input id="email" name="email" type="email" autoComplete="username" required defaultValue={state.email} className="field-input" />
+        <label htmlFor="email" className="field-label">
+          Staff email
+        </label>
+        <input
+          id="email"
+          name="email"
+          type="email"
+          autoComplete="username"
+          required
+          defaultValue={state.email}
+          className="field-input"
+        />
       </div>
       <div>
-        <label htmlFor="password" className="field-label">Password</label>
-        <input id="password" name="password" type="password" autoComplete="current-password" required className="field-input" />
+        <label htmlFor="password" className="field-label">
+          Password
+        </label>
+        <input
+          id="password"
+          name="password"
+          type="password"
+          autoComplete="current-password"
+          required
+          className="field-input"
+        />
       </div>
-      <button type="submit" className="btn-primary" disabled={pending}>{pending ? 'Signing in…' : 'Sign in'}</button>
+      <button type="submit" className="btn-primary" disabled={pending}>
+        {pending ? 'Signing in…' : 'Sign in'}
+      </button>
     </form>
   );
 }

@@ -28,13 +28,23 @@ export async function createTestDb(tag) {
   await admin.query(`CREATE DATABASE ${name} TEMPLATE ${TEMPLATE} OWNER app_owner`);
   await admin.end();
   const opened = [];
-  const open = async (c) => { await c.connect(); opened.push(c); return c; };
+  const open = async (c) => {
+    await c.connect();
+    opened.push(c);
+    return c;
+  };
 
   const ctx = {
     name,
-    async superuser() { return open(client(SUPERUSER, name)); },
-    async owner() { return open(client('app_owner', name, pw('PW_APP_OWNER'))); },
-    async writer() { return open(client('feedback_writer', name, pw('PW_FEEDBACK_WRITER'))); },
+    async superuser() {
+      return open(client(SUPERUSER, name));
+    },
+    async owner() {
+      return open(client('app_owner', name, pw('PW_APP_OWNER')));
+    },
+    async writer() {
+      return open(client('feedback_writer', name, pw('PW_FEEDBACK_WRITER')));
+    },
     // Simulates a Supabase API request: authenticator login, role switch, JWT claims.
     async api(userId = null) {
       const c = await open(client('authenticator', name, pw('PW_AUTHENTICATOR')));
@@ -45,7 +55,13 @@ export async function createTestDb(tag) {
       return c;
     },
     async close() {
-      for (const c of opened) { try { await c.end(); } catch { /* already closed */ } }
+      for (const c of opened) {
+        try {
+          await c.end();
+        } catch {
+          /* already closed */
+        }
+      }
       const a = client(SUPERUSER, 'postgres');
       await a.connect();
       await a.query(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`);
@@ -58,10 +74,11 @@ export async function createTestDb(tag) {
 // Creates an auth user row directly (as Supabase Auth would); our trigger creates a pending profile.
 export async function createUser(su, label) {
   const id = randomUUID();
-  await su.query(
-    `INSERT INTO auth.users (id, email, raw_user_meta_data) VALUES ($1, $2, $3)`,
-    [id, `${label}-${id.slice(0, 8)}@example.test`, { full_name: label }],
-  );
+  await su.query(`INSERT INTO auth.users (id, email, raw_user_meta_data) VALUES ($1, $2, $3)`, [
+    id,
+    `${label}-${id.slice(0, 8)}@example.test`,
+    { full_name: label },
+  ]);
   return id;
 }
 
@@ -106,8 +123,7 @@ export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 export async function waitUntilBlocked(monitor, pid, timeoutMs = 5000) {
   const start = Date.now();
   while (Date.now() - start < timeoutMs) {
-    const { rows } = await monitor.query(
-      `SELECT wait_event_type FROM pg_stat_activity WHERE pid = $1`, [pid]);
+    const { rows } = await monitor.query(`SELECT wait_event_type FROM pg_stat_activity WHERE pid = $1`, [pid]);
     if (rows[0]?.wait_event_type === 'Lock') return true;
     await sleep(20);
   }

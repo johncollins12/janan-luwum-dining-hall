@@ -14,7 +14,11 @@ function Price({ o }: { o: OfferingEntry }) {
 
 function Enquire({ phone, name }: { phone: string | null; name: string }) {
   return phone ? (
-    <a className="btn-secondary mt-4 no-underline" href={`tel:${phone.replace(/[^\d+]/g, '')}`} aria-label={`Enquire about ${name} by phone`}>
+    <a
+      className="btn-secondary mt-4 no-underline"
+      href={`tel:${phone.replace(/[^\d+]/g, '')}`}
+      aria-label={`Enquire about ${name} by phone`}
+    >
       Enquire
     </a>
   ) : (
@@ -25,11 +29,21 @@ function Enquire({ phone, name }: { phone: string | null; name: string }) {
 }
 
 /** Semester plans and other offerings, shown only after an Administrator verified and published them. */
-export function OfferingCards({ entries, phone, compact = false }: { entries: OfferingEntry[]; phone: string | null; compact?: boolean }) {
+export function OfferingCards({
+  entries,
+  phone,
+  compact = false,
+}: {
+  entries: OfferingEntry[];
+  phone: string | null;
+  compact?: boolean;
+}) {
   const plans = entries.filter((o) => o.kind === 'semester_plan');
   const others = entries.filter((o) => o.kind !== 'semester_plan');
   if (entries.length === 0) {
-    return <p className="card text-navy-700">Meal plans and prices will appear here once the dining hall confirms them.</p>;
+    return (
+      <p className="card text-navy-700">Meal plans and prices will appear here once the dining hall confirms them.</p>
+    );
   }
   return (
     <div className="grid gap-6">
@@ -42,7 +56,9 @@ export function OfferingCards({ entries, phone, compact = false }: { entries: Of
                 <h3 className="text-lg font-bold">{o.public_name}</h3>
                 <p className="mt-1 text-navy-700">{o.inclusions_text}</p>
                 <Price o={o} />
-                <div className="mt-auto"><Enquire phone={phone} name={o.public_name ?? 'this plan'} /></div>
+                <div className="mt-auto">
+                  <Enquire phone={phone} name={o.public_name ?? 'this plan'} />
+                </div>
               </li>
             ))}
           </ul>

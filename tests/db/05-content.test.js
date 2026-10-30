@@ -1,6 +1,14 @@
 // Acceptance item 7 (failed publication) plus the approved A-3 content model.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { createTestDb, createUser, bootstrapAdmin, activateAs, expectPgError, backendPid, waitUntilBlocked } from './helpers.js';
+import {
+  createTestDb,
+  createUser,
+  bootstrapAdmin,
+  activateAs,
+  expectPgError,
+  backendPid,
+  waitUntilBlocked,
+} from './helpers.js';
 
 let db, su, owner, A, E, R, admin, editor, reviewer, anon;
 
@@ -19,14 +27,19 @@ beforeAll(async () => {
   reviewer = await db.api(R);
   anon = await db.api(null);
 });
-afterAll(async () => { await db.close(); });
+afterAll(async () => {
+  await db.close();
+});
 
-const publicMenu = async () => (await anon.query(
-  `SELECT m.day_of_week, m.meal_period, m.name FROM public.menu_entries m ORDER BY 1, 2, m.position`)).rows;
+const publicMenu = async () =>
+  (await anon.query(`SELECT m.day_of_week, m.meal_period, m.name FROM public.menu_entries m ORDER BY 1, 2, m.position`))
+    .rows;
 const versionRow = async (id) => (await su.query('SELECT * FROM public.content_versions WHERE id = $1', [id])).rows[0];
-const addMenu = (c, v, day, meal, pos, name) => c.query(
-  `INSERT INTO public.menu_entries (version_id, day_of_week, meal_period, position, name) VALUES ($1, $2, $3, $4, $5)`,
-  [v, day, meal, pos, name]);
+const addMenu = (c, v, day, meal, pos, name) =>
+  c.query(
+    `INSERT INTO public.menu_entries (version_id, day_of_week, meal_period, position, name) VALUES ($1, $2, $3, $4, $5)`,
+    [v, day, meal, pos, name],
+  );
 
 let menuV1, menuV2;
 
@@ -48,16 +61,22 @@ describe('P menu draft and publish', () => {
   it('P3 editing a new draft does not change the public menu until it is published', async () => {
     menuV2 = (await editor.query(`SELECT public.create_draft('menu') AS id`)).rows[0].id;
     expect((await versionRow(menuV2)).based_on_version_id).toBe(menuV1);
-    await editor.query(`UPDATE public.menu_entries SET name = 'BLACK TEA' WHERE version_id = $1 AND meal_period = 'breakfast'`, [menuV2]);
+    await editor.query(
+      `UPDATE public.menu_entries SET name = 'BLACK TEA' WHERE version_id = $1 AND meal_period = 'breakfast'`,
+      [menuV2],
+    );
     expect((await publicMenu()).map((r) => r.name)).toEqual(['AFRICAN TEA', 'PILAU RICE']);
     // Preview: staff read the draft directly.
-    const { rows } = await editor.query(`SELECT name FROM public.menu_entries WHERE version_id = $1 ORDER BY meal_period`, [menuV2]);
+    const { rows } = await editor.query(
+      `SELECT name FROM public.menu_entries WHERE version_id = $1 ORDER BY meal_period`,
+      [menuV2],
+    );
     expect(rows.map((r) => r.name)).toEqual(['BLACK TEA', 'PILAU RICE']);
   });
 
   it('P4a failed publication (validation) leaves the previous version published and public', async () => {
-    const empty = (await su.query(
-      `SELECT count(*)::int n FROM public.menu_entries WHERE version_id = $1`, [menuV2])).rows[0].n;
+    const empty = (await su.query(`SELECT count(*)::int n FROM public.menu_entries WHERE version_id = $1`, [menuV2]))
+      .rows[0].n;
     expect(empty).toBe(2);
     await editor.query('DELETE FROM public.menu_entries WHERE version_id = $1', [menuV2]);
     await expectPgError(editor.query('SELECT public.publish_version($1)', [menuV2]), 'P0001');
@@ -97,24 +116,36 @@ describe('P menu draft and publish', () => {
     expect((await versionRow(menuV1)).status).toBe('archived');
     expect((await versionRow(menuV2)).status).toBe('published');
     expect((await publicMenu()).map((r) => r.name)).toEqual(['BLACK TEA', 'PILAU RICE']);
-    const { rows } = await su.query(`SELECT count(*)::int n FROM public.content_versions WHERE section = 'menu' AND status = 'published'`);
+    const { rows } = await su.query(
+      `SELECT count(*)::int n FROM public.content_versions WHERE section = 'menu' AND status = 'published'`,
+    );
     expect(rows[0].n).toBe(1);
   });
 
   it('P5 entries of published and archived versions are read-only, even for the owner', async () => {
-    await expectPgError(editor.query(`UPDATE public.menu_entries SET name = 'X' WHERE version_id = $1`, [menuV2]), '42501');
+    await expectPgError(
+      editor.query(`UPDATE public.menu_entries SET name = 'X' WHERE version_id = $1`, [menuV2]),
+      '42501',
+    );
     await expectPgError(editor.query(`DELETE FROM public.menu_entries WHERE version_id = $1`, [menuV1]), '42501');
     await expectPgError(addMenu(editor, menuV2, 1, 'lunch', 1, 'SNEAKED IN'), '42501');
-    await expectPgError(owner.query(`UPDATE public.menu_entries SET name = 'X' WHERE version_id = $1`, [menuV2]), '42501');
+    await expectPgError(
+      owner.query(`UPDATE public.menu_entries SET name = 'X' WHERE version_id = $1`, [menuV2]),
+      '42501',
+    );
   });
 
   it('P6 only drafts can be discarded; discarding cascades its entries', async () => {
     await expectPgError(editor.query('SELECT public.discard_draft($1)', [menuV2]), 'P0001');
     await expectPgError(owner.query('DELETE FROM public.content_versions WHERE id = $1', [menuV1]), '42501');
     const d = (await editor.query(`SELECT public.create_draft('menu') AS id`)).rows[0].id;
-    expect((await su.query('SELECT count(*)::int n FROM public.menu_entries WHERE version_id = $1', [d])).rows[0].n).toBe(2);
+    expect(
+      (await su.query('SELECT count(*)::int n FROM public.menu_entries WHERE version_id = $1', [d])).rows[0].n,
+    ).toBe(2);
     await editor.query('SELECT public.discard_draft($1)', [d]);
-    expect((await su.query('SELECT count(*)::int n FROM public.menu_entries WHERE version_id = $1', [d])).rows[0].n).toBe(0);
+    expect(
+      (await su.query('SELECT count(*)::int n FROM public.menu_entries WHERE version_id = $1', [d])).rows[0].n,
+    ).toBe(0);
   });
 
   it('P7 only one open draft per section', async () => {
@@ -130,12 +161,17 @@ describe('P menu draft and publish', () => {
     await editor.query('BEGIN');
     await editor.query('SELECT public.publish_version($1)', [d]);
     await s2.query('BEGIN');
-    const p2 = s2.query('SELECT public.publish_version($1)', [d]).then(() => null, (e) => e);
+    const p2 = s2.query('SELECT public.publish_version($1)', [d]).then(
+      () => null,
+      (e) => e,
+    );
     expect(await waitUntilBlocked(su, pid2)).toBe(true);
     await editor.query('COMMIT');
     expect((await p2)?.code).toBe('P0001');
     await s2.query('ROLLBACK');
-    const { rows } = await su.query(`SELECT id FROM public.content_versions WHERE section = 'menu' AND status = 'published'`);
+    const { rows } = await su.query(
+      `SELECT id FROM public.content_versions WHERE section = 'menu' AND status = 'published'`,
+    );
     expect(rows.map((r) => r.id)).toEqual([d]);
   });
 
@@ -153,11 +189,14 @@ describe('P menu draft and publish', () => {
 
 describe('V offerings and contacts verification', () => {
   let off1, off2;
-  const addPlan = (c, v, price) => c.query(
-    `INSERT INTO public.offering_entries (version_id, code, kind, dev_label, public_name, price_ugx, price_basis,
+  const addPlan = (c, v, price) =>
+    c.query(
+      `INSERT INTO public.offering_entries (version_id, code, kind, dev_label, public_name, price_ugx, price_basis,
                                           inclusions_text, show_publicly, sort_order)
      VALUES ($1, 'PLAN-BLD', 'semester_plan', 'PLAN-BLD', 'Pending name', $2, 'per_semester',
-             'Breakfast, lunch and dinner', true, 1)`, [v, price]);
+             'Breakfast, lunch and dinner', true, 1)`,
+      [v, price],
+    );
 
   it('V1 editors cannot manage offerings at all', async () => {
     await expectPgError(editor.query(`SELECT public.create_draft('offerings')`), '42501');
@@ -174,7 +213,10 @@ describe('V offerings and contacts verification', () => {
     await admin.query('SELECT public.verify_version($1)', [off1]);
     const v = await versionRow(off1);
     expect([v.status, v.verified_by]).toEqual(['verified', A]);
-    await expectPgError(admin.query(`UPDATE public.offering_entries SET price_ugx = 1 WHERE version_id = $1`, [off1]), '42501');
+    await expectPgError(
+      admin.query(`UPDATE public.offering_entries SET price_ugx = 1 WHERE version_id = $1`, [off1]),
+      '42501',
+    );
     await admin.query('SELECT public.reopen_version($1)', [off1]);
     const r = await versionRow(off1);
     expect([r.status, r.verified_by, r.verified_at]).toEqual(['draft', null, null]);
@@ -194,13 +236,23 @@ describe('V offerings and contacts verification', () => {
   it('V5 same-transaction bypass attempts fail', async () => {
     await admin.query('BEGIN');
     await admin.query(`UPDATE public.offering_entries SET price_ugx = 1500000 WHERE version_id = $1`, [off2]);
-    await expectPgError(admin.query(`UPDATE public.content_versions SET status = 'verified' WHERE id = $1`, [off2]), '42501');
+    await expectPgError(
+      admin.query(`UPDATE public.content_versions SET status = 'verified' WHERE id = $1`, [off2]),
+      '42501',
+    );
     await admin.query('ROLLBACK');
     // Owner cannot mark verified without a verifier (CHECK), nor skip straight to published (transition).
-    await expectPgError(owner.query(`UPDATE public.content_versions SET status = 'verified' WHERE id = $1`, [off2]), '23514');
-    await expectPgError(owner.query(
-      `UPDATE public.content_versions SET status = 'published', published_by = $2, published_at = now() WHERE id = $1`,
-      [off2, A]), '42501');
+    await expectPgError(
+      owner.query(`UPDATE public.content_versions SET status = 'verified' WHERE id = $1`, [off2]),
+      '23514',
+    );
+    await expectPgError(
+      owner.query(
+        `UPDATE public.content_versions SET status = 'published', published_by = $2, published_at = now() WHERE id = $1`,
+        [off2, A],
+      ),
+      '42501',
+    );
     // Editors cannot verify.
     await expectPgError(editor.query('SELECT public.verify_version($1)', [off2]), '42501');
   });
@@ -211,7 +263,9 @@ describe('V offerings and contacts verification', () => {
     await admin.query(
       `INSERT INTO public.contact_entries (version_id, kind, label, value, account_name, bank_name, show_publicly, sort_order)
        VALUES ($1, 'bank_account', 'Test bank', '0000000000', 'Test Account Ltd', 'Test Bank', false, 1),
-              ($1, 'phone', 'Enquiries', '0700 000 000', NULL, NULL, true, 2)`, [c1]);
+              ($1, 'phone', 'Enquiries', '0700 000 000', NULL, NULL, true, 2)`,
+      [c1],
+    );
     await admin.query('SELECT public.verify_version($1)', [c1]);
     await admin.query('SELECT public.publish_version($1)', [c1]);
     const { rows } = await anon.query('SELECT kind, value FROM public.contact_entries ORDER BY sort_order');
