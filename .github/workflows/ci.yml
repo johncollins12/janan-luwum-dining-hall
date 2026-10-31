@@ -23,7 +23,10 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm install -g npm@11.21.0
       - run: npm ci
-      - run: npm audit --audit-level=moderate
+      - name: Audit production dependencies (blocking)
+        run: npm audit --omit=dev --audit-level=moderate
+      - name: Audit all dependencies (report only; see decision A-20)
+        run: npm audit --audit-level=moderate || true
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run format:check

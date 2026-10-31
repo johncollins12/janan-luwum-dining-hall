@@ -18,7 +18,7 @@ export default async function MenuPage() {
       )}
       <div className="mt-6">
         {menu.entries.length ? (
-          <MenuBrowser entries={menu.entries} />
+          <MenuBrowser entries={menu.entries} photos={menu.photos} />
         ) : (
           <p className="card text-navy-700">The weekly menu has not been published yet. Please check back soon.</p>
         )}

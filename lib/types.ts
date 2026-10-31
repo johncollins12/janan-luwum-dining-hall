@@ -78,3 +78,27 @@ export interface ContentVersion {
   created_at: string;
   updated_at: string;
 }
+
+export interface MealPhoto {
+  id: string;
+  version_id: string;
+  day_of_week: number;
+  meal_period: MealPeriod;
+  alt_text: string;
+  width: number;
+  height: number;
+  url: string;
+  thumbUrl: string;
+}
+
+export interface GalleryPhoto {
+  id: string;
+  alt_text: string;
+  caption: string | null;
+  width: number;
+  height: number;
+  url: string;
+  thumbUrl: string;
+  status?: 'draft' | 'published' | 'archived';
+  sort_order?: number;
+}

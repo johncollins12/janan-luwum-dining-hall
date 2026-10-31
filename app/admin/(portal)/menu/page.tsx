@@ -2,8 +2,25 @@ import Link from 'next/link';
 import { Flash, PageTitle, type SP } from '@/components/admin-ui';
 import { VersionsPanel } from '@/components/versions-panel';
 import { requireStaff } from '@/lib/auth';
-import { DAYS, DAY_SHORT, MEAL_LABEL, MEAL_PERIODS, type ContentVersion, type MenuEntry } from '@/lib/types';
-import { addMenuEntry, deleteMenuEntry, moveMenuEntry, updateMenuEntry } from '../../actions';
+import { Photo } from '@/components/photo';
+import { toMealPhoto } from '@/lib/data/public';
+import {
+  DAYS,
+  DAY_SHORT,
+  MEAL_LABEL,
+  MEAL_PERIODS,
+  type ContentVersion,
+  type MealPhoto,
+  type MenuEntry,
+} from '@/lib/types';
+import {
+  addMenuEntry,
+  deleteMenuEntry,
+  moveMenuEntry,
+  removeMealPhoto,
+  updateMenuEntry,
+  uploadMealPhoto,
+} from '../../actions';
 
 export const metadata = { title: 'Menu' };
 
@@ -20,10 +37,14 @@ export default async function MenuAdmin({ searchParams }: { searchParams: SP }) 
   const vs = (versions ?? []) as ContentVersion[];
   const open = vs.find((v) => v.status === 'draft');
   let entries: MenuEntry[] = [];
+  let photos: MealPhoto[] = [];
   if (open) {
     const { data } = await db.from('menu_entries').select('*').eq('version_id', open.id).order('position');
     entries = (data ?? []) as MenuEntry[];
+    const { data: ph } = await db.from('menu_meal_photos').select('*').eq('version_id', open.id);
+    photos = (ph ?? []).map(toMealPhoto);
   }
+  const isAdmin = profile.role === 'administrator';
   const confirmCount = entries.filter((e) => e.note?.startsWith('CONFIRM:')).length;
   return (
     <>
@@ -73,6 +94,68 @@ export default async function MenuAdmin({ searchParams }: { searchParams: SP }) 
                   <h3 id={`meal-${m}`} className="font-bold">
                     {DAYS[day]} · {MEAL_LABEL[m]}
                   </h3>
+                  {(() => {
+                    const p = photos.find((x) => x.day_of_week === day && x.meal_period === m);
+                    return (
+                      <div className="mt-3 rounded-lg border border-dashed border-line p-3">
+                        <p className="text-xs font-semibold">Meal photo</p>
+                        {p ? (
+                          <div className="mt-2">
+                            <Photo {...p} alt={p.alt_text} sizes="320px" />
+                            <p className="mt-1 text-xs text-navy-500">Alt text: {p.alt_text}</p>
+                          </div>
+                        ) : (
+                          <p className="mt-1 text-xs text-navy-500">No photo for this meal.</p>
+                        )}
+                        {isAdmin ? (
+                          <>
+                            <form action={uploadMealPhoto} className="mt-2 grid gap-2">
+                              <input type="hidden" name="version_id" value={open.id} />
+                              <input type="hidden" name="day_of_week" value={day} />
+                              <input type="hidden" name="meal_period" value={m} />
+                              <label className="text-xs font-semibold" htmlFor={`photo-${m}`}>
+                                {p ? 'Replace photo' : 'Add a photo'} (JPEG, PNG or WebP, up to 4 MB)
+                              </label>
+                              <input
+                                id={`photo-${m}`}
+                                name="photo"
+                                type="file"
+                                accept="image/jpeg,image/png,image/webp"
+                                required
+                                className="text-sm"
+                              />
+                              <label className="text-xs font-semibold" htmlFor={`alt-${m}`}>
+                                Describe the photo (for screen readers)
+                              </label>
+                              <input
+                                id={`alt-${m}`}
+                                name="alt_text"
+                                required
+                                minLength={3}
+                                maxLength={200}
+                                className="field-input"
+                                placeholder="e.g. Plate of pilau rice with beans"
+                              />
+                              <button className="btn-secondary" type="submit">
+                                Upload photo
+                              </button>
+                            </form>
+                            {p && (
+                              <form action={removeMealPhoto} className="mt-2">
+                                <input type="hidden" name="id" value={p.id} />
+                                <input type="hidden" name="day_of_week" value={day} />
+                                <button className="btn-danger" type="submit">
+                                  Remove photo
+                                </button>
+                              </form>
+                            )}
+                          </>
+                        ) : (
+                          <p className="mt-1 text-xs text-navy-500">Only Administrators can change photos.</p>
+                        )}
+                      </div>
+                    );
+                  })()}
                   <ol className="mt-3 grid gap-3">
                     {items.map((it, idx) => (
                       <li key={it.id} className="rounded-lg border border-line p-3">

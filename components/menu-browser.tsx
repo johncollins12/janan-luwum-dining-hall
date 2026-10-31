@@ -2,10 +2,23 @@
 
 import { useEffect, useState } from 'react';
 import { kampalaDayOfWeek } from '@/lib/format';
-import { DAYS, DAY_SHORT, MEAL_LABEL, MEAL_PERIODS, type MealPeriod, type MenuEntry } from '@/lib/types';
+import { Photo } from '@/components/photo';
+import {
+  DAYS,
+  DAY_SHORT,
+  MEAL_LABEL,
+  MEAL_PERIODS,
+  type MealPeriod,
+  type MealPhoto,
+  type MenuEntry,
+} from '@/lib/types';
 
 function itemsFor(entries: MenuEntry[], day: number, meal: MealPeriod) {
   return entries.filter((e) => e.day_of_week === day && e.meal_period === meal).sort((a, b) => a.position - b.position);
+}
+
+function photoFor(photos: MealPhoto[], day: number, meal: MealPeriod) {
+  return photos.find((p) => p.day_of_week === day && p.meal_period === meal);
 }
 
 function MealList({ items, meal }: { items: MenuEntry[]; meal: MealPeriod }) {
@@ -47,7 +60,7 @@ export function WeekGrid({ entries }: { entries: MenuEntry[] }) {
 
 const DAY_PARAM = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 
-export function MenuBrowser({ entries }: { entries: MenuEntry[] }) {
+export function MenuBrowser({ entries, photos = [] }: { entries: MenuEntry[]; photos?: MealPhoto[] }) {
   // null until mounted: the server renders the full week (works without JavaScript and
   // keeps the cached page identical for every visitor), then the browser picks "today".
   const [day, setDay] = useState<number | null>(null);
@@ -129,6 +142,14 @@ export function MenuBrowser({ entries }: { entries: MenuEntry[] }) {
         <h2 id="day-heading" className="text-xl font-bold text-plum-800">
           {DAYS[day]} · {MEAL_LABEL[meal]}
         </h2>
+        {(() => {
+          const p = photoFor(photos, day, meal);
+          return p ? (
+            <div className="mt-3 max-w-xl">
+              <Photo {...p} alt={p.alt_text} sizes="(min-width: 640px) 576px, 100vw" />
+            </div>
+          ) : null;
+        })()}
         <div className="mt-3">
           <MealList items={itemsFor(entries, day, meal)} meal={meal} />
         </div>
@@ -138,7 +159,7 @@ export function MenuBrowser({ entries }: { entries: MenuEntry[] }) {
 }
 
 /** Compact "today" view for the home page. */
-export function TodayMenu({ entries }: { entries: MenuEntry[] }) {
+export function TodayMenu({ entries, photos = [] }: { entries: MenuEntry[]; photos?: MealPhoto[] }) {
   const [day, setDay] = useState<number | null>(null);
   useEffect(() => setDay(kampalaDayOfWeek()), []);
   if (day === null) return <p className="text-navy-500">Loading today’s menu…</p>;
@@ -151,6 +172,14 @@ export function TodayMenu({ entries }: { entries: MenuEntry[] }) {
             <h3 id={`today-${m}`} className="eyebrow">
               {MEAL_LABEL[m]}
             </h3>
+            {(() => {
+              const p = photoFor(photos, day, m);
+              return p ? (
+                <div className="mt-2">
+                  <Photo {...p} alt={p.alt_text} sizes="(min-width: 768px) 33vw, 100vw" />
+                </div>
+              ) : null;
+            })()}
             <div className="mt-2">
               <MealList items={itemsFor(entries, day, m)} meal={m} />
             </div>

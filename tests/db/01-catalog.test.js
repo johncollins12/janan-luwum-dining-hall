@@ -18,6 +18,8 @@ const TABLES = [
   'meal_periods',
   'content_versions',
   'menu_entries',
+  'menu_meal_photos',
+  'gallery_photos',
   'offering_entries',
   'contact_entries',
   'announcements',
@@ -28,7 +30,7 @@ const TABLES = [
 const ROLES = `('anon','authenticated','feedback_writer','service_role','authenticator')`;
 
 describe('C0 migrations', () => {
-  it('C0.01 all eleven tables exist, owned by the migration role', async () => {
+  it('C0.01 all thirteen tables exist, owned by the migration role', async () => {
     const { rows } = await su.query(
       `SELECT relname, relowner::regrole::text AS owner FROM pg_class
        WHERE relnamespace = 'public'::regnamespace AND relkind = 'r' ORDER BY relname`,
@@ -84,12 +86,22 @@ describe('C1 row-level security', () => {
       'feedback_submissions.fb_admin_delete:DELETE:authenticated',
       'feedback_submissions.fb_staff_read:SELECT:authenticated',
       'feedback_submissions.fb_staff_update:UPDATE:authenticated',
+      'gallery_photos.gp_admin_delete:DELETE:authenticated',
+      'gallery_photos.gp_admin_insert:INSERT:authenticated',
+      'gallery_photos.gp_admin_update:UPDATE:authenticated',
+      'gallery_photos.gp_public_read:SELECT:anon',
+      'gallery_photos.gp_staff_read:SELECT:authenticated',
       'meal_periods.meal_periods_read:SELECT:anon,authenticated',
       'menu_entries.me_public_read:SELECT:anon',
       'menu_entries.me_staff_delete:DELETE:authenticated',
       'menu_entries.me_staff_insert:INSERT:authenticated',
       'menu_entries.me_staff_read:SELECT:authenticated',
       'menu_entries.me_staff_update:UPDATE:authenticated',
+      'menu_meal_photos.mmp_admin_delete:DELETE:authenticated',
+      'menu_meal_photos.mmp_admin_insert:INSERT:authenticated',
+      'menu_meal_photos.mmp_admin_update:UPDATE:authenticated',
+      'menu_meal_photos.mmp_public_read:SELECT:anon',
+      'menu_meal_photos.mmp_staff_read:SELECT:authenticated',
       'offering_entries.oe_admin_delete:DELETE:authenticated',
       'offering_entries.oe_admin_insert:INSERT:authenticated',
       'offering_entries.oe_admin_update:UPDATE:authenticated',
@@ -99,6 +111,16 @@ describe('C1 row-level security', () => {
       'staff_profiles.staff_update_name_admin:UPDATE:authenticated',
       'staff_profiles.staff_update_own_name:UPDATE:authenticated',
     ]);
+  });
+});
+
+describe('C1S storage', () => {
+  it('C1.03 the only app policy on storage.objects is the Administrator upload rule', async () => {
+    const { rows } = await su.query(
+      `SELECT tablename || '.' || policyname || ':' || cmd || ':' || array_to_string(roles, ',') AS p
+       FROM pg_policies WHERE schemaname = 'storage' ORDER BY 1`,
+    );
+    expect(rows.map((r) => r.p)).toEqual(['objects.menu_photos_admin_upload:INSERT:authenticated']);
   });
 });
 
@@ -121,9 +143,13 @@ describe('C2 privileges', () => {
       'authenticated:content_versions:SELECT',
       'authenticated:feedback_submissions:DELETE',
       'authenticated:feedback_submissions:SELECT',
+      'authenticated:gallery_photos:DELETE',
+      'authenticated:gallery_photos:SELECT',
       'authenticated:meal_periods:SELECT',
       'authenticated:menu_entries:DELETE',
       'authenticated:menu_entries:SELECT',
+      'authenticated:menu_meal_photos:DELETE',
+      'authenticated:menu_meal_photos:SELECT',
       'authenticated:offering_entries:DELETE',
       'authenticated:offering_entries:SELECT',
     ]);
@@ -146,7 +172,11 @@ describe('C2 privileges', () => {
       'anon:contact_entries:SELECT':
         'account_name,bank_name,id,kind,label,meal_period,show_publicly,sort_order,value,version_id',
       'anon:content_versions:SELECT': 'id,published_at,section,status',
+      'anon:gallery_photos:SELECT':
+        'alt_text,caption,height,id,image_path,published_at,sort_order,status,thumb_path,width',
       'anon:menu_entries:SELECT': 'day_of_week,id,meal_period,name,note,position,source_label,version_id',
+      'anon:menu_meal_photos:SELECT':
+        'alt_text,day_of_week,height,id,image_path,meal_period,thumb_path,version_id,width',
       'anon:offering_entries:SELECT':
         'code,id,inclusions_text,kind,price_basis,price_ugx,public_name,show_publicly,sort_order,version_id',
       'authenticated:announcements:INSERT': 'body,ends_at,starts_at,title',
@@ -156,8 +186,13 @@ describe('C2 privileges', () => {
       'authenticated:contact_entries:UPDATE':
         'account_name,bank_name,kind,label,meal_period,show_publicly,sort_order,value',
       'authenticated:feedback_submissions:UPDATE': 'internal_note,status',
+      'authenticated:gallery_photos:INSERT': 'alt_text,caption,height,image_path,sort_order,thumb_path,width',
+      'authenticated:gallery_photos:UPDATE': 'alt_text,caption,sort_order',
       'authenticated:menu_entries:INSERT': 'day_of_week,meal_period,name,note,position,source_label,version_id',
       'authenticated:menu_entries:UPDATE': 'day_of_week,meal_period,name,note,position,source_label',
+      'authenticated:menu_meal_photos:INSERT':
+        'alt_text,day_of_week,height,image_path,meal_period,thumb_path,version_id,width',
+      'authenticated:menu_meal_photos:UPDATE': 'alt_text',
       'authenticated:offering_entries:INSERT':
         'code,dev_label,inclusions_text,kind,price_basis,price_ugx,public_name,show_publicly,sort_order,version_id',
       'authenticated:offering_entries:UPDATE':
@@ -178,6 +213,9 @@ describe('C2 privileges', () => {
       FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace ORDER BY 1`);
     const forAuth = [
       'activate_staff',
+      'archive_gallery_photo',
+      'is_active_administrator',
+      'publish_gallery_photo',
       'archive_announcement',
       'create_draft',
       'current_staff_role',
@@ -269,9 +307,15 @@ describe('C3 triggers', () => {
       'public.feedback_submissions.b10_meta',
       'public.feedback_submissions.b20_insert_guard',
       'public.feedback_submissions.b21_review_stamp',
+      'public.gallery_photos.a90_audit',
+      'public.gallery_photos.b10_meta',
+      'public.gallery_photos.b11_created',
       'public.meal_periods.b10_meta',
       'public.menu_entries.b10_meta',
       'public.menu_entries.b20_draft_only',
+      'public.menu_meal_photos.a90_audit',
+      'public.menu_meal_photos.b10_meta',
+      'public.menu_meal_photos.b20_draft_only',
       'public.offering_entries.a90_audit',
       'public.offering_entries.b10_meta',
       'public.offering_entries.b20_draft_only',

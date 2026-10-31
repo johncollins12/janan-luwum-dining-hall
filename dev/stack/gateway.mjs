@@ -8,6 +8,7 @@ const port = Number(process.env.GATEWAY_PORT);
 const routes = {
   '/auth/v1': Number(process.env.AUTH_PORT),
   '/rest/v1': Number(process.env.REST_PORT),
+  '/storage/v1': Number(process.env.STORAGE_MOCK_PORT),
 };
 const validKeys = new Set([process.env.SUPABASE_PUBLISHABLE_KEY, process.env.SUPABASE_SERVICE_KEY_TEST_ONLY]);
 
@@ -20,13 +21,15 @@ http
       res.writeHead(404).end('{"message":"no route"}');
       return;
     }
-    if (!validKeys.has(req.headers.apikey)) {
+    // Public Storage objects are downloadable without a key, as on Supabase.
+  const publicObject = req.method === 'GET' && req.url.startsWith('/storage/v1/object/public/');
+  if (!publicObject && !validKeys.has(req.headers.apikey)) {
       res.writeHead(401, { 'content-type': 'application/json' }).end('{"message":"Invalid API key"}');
       return;
     }
     const headers = { ...req.headers };
     // Like Supabase's gateway: no Authorization header means "use the API key".
-    if (!headers.authorization) headers.authorization = `Bearer ${req.headers.apikey}`;
+    if (!headers.authorization && req.headers.apikey) headers.authorization = `Bearer ${req.headers.apikey}`;
     delete headers.host;
     const upstream = http.request(
       {

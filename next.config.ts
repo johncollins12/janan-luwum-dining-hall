@@ -5,11 +5,20 @@ import type { NextConfig } from 'next';
 // during a database outage (v3 section 5.4). Inline scripts are therefore allowed, but
 // script sources are limited to this site and Cloudflare Turnstile, and framing,
 // plugins and foreign form targets are blocked.
+// Photos are served from the project's public Storage bucket (decision A-19).
+const supabaseOrigin = (() => {
+  try {
+    return new URL(process.env.SUPABASE_URL ?? '').origin;
+  } catch {
+    return '';
+  }
+})();
+
 const csp = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data:",
+  `img-src 'self' data: ${supabaseOrigin}`.trim(),
   "font-src 'self'",
   "connect-src 'self' https://challenges.cloudflare.com",
   'frame-src https://challenges.cloudflare.com',
@@ -30,6 +39,8 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Photo uploads go through server actions: 4 MB photo plus form fields.
+  experimental: { serverActions: { bodySizeLimit: '5mb' } },
   reactStrictMode: true,
   async headers() {
     return [

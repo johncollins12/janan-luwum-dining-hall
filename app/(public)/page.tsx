@@ -2,9 +2,11 @@ import Link from 'next/link';
 import { AnnouncementList } from '@/components/announcement-list';
 import { TodayMenu } from '@/components/menu-browser';
 import { OfferingCards } from '@/components/offering-cards';
+import { Photo } from '@/components/photo';
 import { site } from '@/content/site';
 import {
   getPublishedAnnouncements,
+  getPublishedGallery,
   getPublishedContacts,
   getPublishedMenu,
   getPublishedOfferings,
@@ -14,11 +16,12 @@ import {
 export const revalidate = 15;
 
 export default async function HomePage() {
-  const [menu, offerings, contacts, announcements] = await Promise.all([
+  const [menu, offerings, contacts, announcements, gallery] = await Promise.all([
     getPublishedMenu(),
     getPublishedOfferings(),
     getPublishedContacts(),
     getPublishedAnnouncements(),
+    getPublishedGallery(),
   ]);
   const phone = contacts.entries.find((c) => c.kind === 'phone');
   return (
@@ -52,7 +55,7 @@ export default async function HomePage() {
         </div>
         <div className="mt-4">
           {menu.entries.length ? (
-            <TodayMenu entries={menu.entries} />
+            <TodayMenu entries={menu.entries} photos={menu.photos} />
           ) : (
             <p className="card text-navy-700">The weekly menu will appear here once the dining hall publishes it.</p>
           )}
@@ -72,6 +75,26 @@ export default async function HomePage() {
           <OfferingCards entries={offerings.entries} phone={phone?.value ?? null} compact />
         </div>
       </section>
+
+      {gallery.length > 0 && (
+        <section aria-labelledby="gallery-heading" className="container-page mt-14">
+          <div className="flex flex-wrap items-end justify-between gap-2">
+            <h2 id="gallery-heading" className="text-2xl font-bold">
+              From our kitchen
+            </h2>
+            <Link href="/gallery" className="font-semibold text-plum-700">
+              See the gallery
+            </Link>
+          </div>
+          <ul className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3">
+            {gallery.slice(0, 6).map((g) => (
+              <li key={g.id}>
+                <Photo {...g} alt={g.alt_text} sizes="(min-width: 768px) 33vw, 50vw" className="aspect-[4/3]" />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section aria-labelledby="visit-heading" className="container-page mt-14">
         <div className="card grid gap-4 sm:grid-cols-2 sm:items-center">

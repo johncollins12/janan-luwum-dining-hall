@@ -44,6 +44,8 @@ CONF
 start rest "$ROOT/dev/bin/postgrest" "$RUN/postgrest.conf"
 start gateway node "$ROOT/dev/stack/gateway.mjs"
 start turnstile node "$ROOT/dev/stack/turnstile-mock.mjs"
+mkdir -p "$RUN/storage"
+STORAGE_MOCK_DIR="$RUN/storage" start storage node "$ROOT/dev/stack/storage-mock.mjs"
 
 for i in $(seq 1 60); do
   a=$(curl -s -o /dev/null -w "%{http_code}" -H "apikey: $SUPABASE_PUBLISHABLE_KEY" "http://127.0.0.1:${GATEWAY_PORT}/auth/v1/health" || true)

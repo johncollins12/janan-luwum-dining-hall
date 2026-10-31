@@ -14,6 +14,7 @@ export default async function PortalLayout({ children }: { children: React.React
     { href: '/admin/menu', label: 'Menu', show: can.editMenu(r) },
     { href: '/admin/offerings', label: 'Meal plans', show: can.manageSensitive(r) },
     { href: '/admin/contacts', label: 'Contacts', show: can.manageSensitive(r) },
+    { href: '/admin/gallery', label: 'Gallery', show: can.manageSensitive(r) },
     { href: '/admin/announcements', label: 'Announcements', show: can.announcements(r) },
     { href: '/admin/feedback', label: 'Feedback', show: can.feedback(r) },
     { href: '/admin/staff', label: 'Staff', show: can.staff(r) },

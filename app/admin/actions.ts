@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { requireStaff } from '@/lib/auth';
 import { TAGS } from '@/lib/data/public';
 import { friendlyDbError } from '@/lib/errors';
+import { checkUpload, processPhoto, storePhoto } from '@/lib/photos';
 import type { Section } from '@/lib/types';
 
 // ---------------------------------------------------------------------------
@@ -464,4 +465,141 @@ export async function updateOwnName(form: FormData) {
   const { error } = await db.from('staff_profiles').update({ full_name: name }).eq('id', user.id);
   check(path, error);
   back(path, 'notice', 'Name updated.');
+}
+
+// ---------------------------------------------------------------------------
+// Photos (decision A-19): Administrators only. Files are validated by content, re-encoded
+// (which strips EXIF/GPS) and stored under random names; database rows decide visibility.
+// ---------------------------------------------------------------------------
+const altSchema = z
+  .string()
+  .trim()
+  .min(3, 'Describe the photo in at least 3 characters (for screen readers).')
+  .max(200);
+
+export async function uploadMealPhoto(form: FormData) {
+  const day = str(form, 'day_of_week');
+  const path = `/admin/menu?day=${day}`;
+  const version_id = parseOr(path, uuid, str(form, 'version_id'));
+  const meal_period = parseOr(path, z.enum(['breakfast', 'lunch', 'dinner']), str(form, 'meal_period'));
+  const day_of_week = parseOr(path, z.coerce.number().int().min(0).max(6), day);
+  const alt_text = parseOr(path, altSchema, str(form, 'alt_text'));
+  const { db } = await requireStaff(['administrator']);
+  const file = await checkUpload(form.get('photo'));
+  if (!file.ok) back(path, 'error', file.message);
+  let processed;
+  try {
+    processed = await processPhoto(file.bytes);
+  } catch {
+    back(path, 'error', 'That file could not be read as a photo.');
+  }
+  const stored = await storePhoto(db, 'meals', processed);
+  if (!stored.ok) back(path, 'error', 'The photo could not be stored. Please try again.');
+  // One photo per meal: replace any existing one in this draft.
+  const { error: delErr } = await db
+    .from('menu_meal_photos')
+    .delete()
+    .eq('version_id', version_id)
+    .eq('day_of_week', day_of_week)
+    .eq('meal_period', meal_period);
+  check(path, delErr);
+  const { error } = await db.from('menu_meal_photos').insert({
+    version_id,
+    day_of_week,
+    meal_period,
+    alt_text,
+    image_path: stored.imagePath,
+    thumb_path: stored.thumbPath,
+    width: processed.width,
+    height: processed.height,
+  });
+  check(path, error);
+  back(path, 'notice', 'Photo added to the draft. It goes live when the menu is published.');
+}
+
+export async function removeMealPhoto(form: FormData) {
+  const path = `/admin/menu?day=${str(form, 'day_of_week')}`;
+  const id = parseOr(path, uuid, str(form, 'id'));
+  const { db } = await requireStaff(['administrator']);
+  const { error } = await db.from('menu_meal_photos').delete().eq('id', id);
+  check(path, error);
+  back(path, 'notice', 'Photo removed from the draft.');
+}
+
+export async function uploadGalleryPhoto(form: FormData) {
+  const path = '/admin/gallery';
+  const v = parseOr(
+    path,
+    z.object({
+      alt_text: altSchema,
+      caption: z.string().trim().max(120, 'Captions can be at most 120 characters.').nullable(),
+      sort_order: z.coerce.number().int().min(0).max(999),
+    }),
+    { alt_text: str(form, 'alt_text'), caption: opt(form, 'caption'), sort_order: str(form, 'sort_order') || '0' },
+  );
+  const { db } = await requireStaff(['administrator']);
+  const file = await checkUpload(form.get('photo'));
+  if (!file.ok) back(path, 'error', file.message);
+  let processed;
+  try {
+    processed = await processPhoto(file.bytes);
+  } catch {
+    back(path, 'error', 'That file could not be read as a photo.');
+  }
+  const stored = await storePhoto(db, 'gallery', processed);
+  if (!stored.ok) back(path, 'error', 'The photo could not be stored. Please try again.');
+  const { error } = await db.from('gallery_photos').insert({
+    ...v,
+    image_path: stored.imagePath,
+    thumb_path: stored.thumbPath,
+    width: processed.width,
+    height: processed.height,
+  });
+  check(path, error);
+  back(path, 'notice', 'Photo saved as a draft. Click Publish to show it on the website.');
+}
+
+export async function updateGalleryPhoto(form: FormData) {
+  const path = '/admin/gallery';
+  const id = parseOr(path, uuid, str(form, 'id'));
+  const v = parseOr(
+    path,
+    z.object({
+      alt_text: altSchema,
+      caption: z.string().trim().max(120).nullable(),
+      sort_order: z.coerce.number().int().min(0).max(999),
+    }),
+    { alt_text: str(form, 'alt_text'), caption: opt(form, 'caption'), sort_order: str(form, 'sort_order') || '0' },
+  );
+  const { db } = await requireStaff(['administrator']);
+  const { error } = await db.from('gallery_photos').update(v).eq('id', id);
+  check(path, error);
+  back(path, 'notice', 'Photo details saved.');
+}
+
+async function galleryRpc(form: FormData, fn: 'publish_gallery_photo' | 'archive_gallery_photo', done: string) {
+  const path = '/admin/gallery';
+  const id = parseOr(path, uuid, str(form, 'id'));
+  const { db } = await requireStaff(['administrator']);
+  const { error } = await db.rpc(fn, { p_id: id });
+  check(path, error);
+  back(path, 'notice', `${done} The website updates within about 30 seconds.`);
+}
+export async function publishGalleryPhoto(form: FormData) {
+  await galleryRpc(form, 'publish_gallery_photo', 'Photo published.');
+}
+export async function archiveGalleryPhoto(form: FormData) {
+  await galleryRpc(form, 'archive_gallery_photo', 'Photo archived; it no longer appears on the site.');
+}
+export async function deleteGalleryPhoto(form: FormData) {
+  const path = '/admin/gallery';
+  const id = parseOr(path, uuid, str(form, 'id'));
+  const { db } = await requireStaff(['administrator']);
+  const { error, count } = await db.from('gallery_photos').delete({ count: 'exact' }).eq('id', id);
+  check(path, error);
+  back(
+    path,
+    count ? 'notice' : 'error',
+    count ? 'Draft photo deleted.' : 'Only draft photos can be deleted; archive a published photo instead.',
+  );
 }
