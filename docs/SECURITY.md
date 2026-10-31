@@ -41,6 +41,10 @@ The running application holds **no key that bypasses RLS**.
 
 ## Known limits (accepted or pending)
 
+- **Photo files are public by URL.** The bucket is public so pages load fast; file names are
+  random and unguessable, and which photos the site shows is decided by database rows. A draft
+  photo's file could be fetched by someone who already knows its exact random URL.
+
 - **Audit log is application-level append-only, not tamper-proof.** A database owner can
   disable its triggers (test A6). Mitigation: weekly encrypted exports, and at most two owners.
 - **CSP allows inline scripts.** A nonce-based policy would make every public page dynamic and

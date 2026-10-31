@@ -22,8 +22,8 @@ http
       return;
     }
     // Public Storage objects are downloadable without a key, as on Supabase.
-  const publicObject = req.method === 'GET' && req.url.startsWith('/storage/v1/object/public/');
-  if (!publicObject && !validKeys.has(req.headers.apikey)) {
+    const publicObject = req.method === 'GET' && req.url.startsWith('/storage/v1/object/public/');
+    if (!publicObject && !validKeys.has(req.headers.apikey)) {
       res.writeHead(401, { 'content-type': 'application/json' }).end('{"message":"Invalid API key"}');
       return;
     }

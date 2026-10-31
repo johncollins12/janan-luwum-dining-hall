@@ -7,6 +7,8 @@ SELECT t.tbl, t.n, t.checksum FROM (
   UNION ALL SELECT 'meal_periods', count(*), coalesce(md5(string_agg(md5(x.code || x.display_name), '' ORDER BY x.code)), '') FROM public.meal_periods x
   UNION ALL SELECT 'content_versions', count(*), coalesce(md5(string_agg(md5(x::text), '' ORDER BY x.id)), '') FROM public.content_versions x
   UNION ALL SELECT 'menu_entries', count(*), coalesce(md5(string_agg(md5(x::text), '' ORDER BY x.id)), '') FROM public.menu_entries x
+  UNION ALL SELECT 'menu_meal_photos', count(*), coalesce(md5(string_agg(md5(x::text), '' ORDER BY x.id)), '') FROM public.menu_meal_photos x
+  UNION ALL SELECT 'gallery_photos', count(*), coalesce(md5(string_agg(md5(x::text), '' ORDER BY x.id)), '') FROM public.gallery_photos x
   UNION ALL SELECT 'offering_entries', count(*), coalesce(md5(string_agg(md5(x::text), '' ORDER BY x.id)), '') FROM public.offering_entries x
   UNION ALL SELECT 'contact_entries', count(*), coalesce(md5(string_agg(md5(x::text), '' ORDER BY x.id)), '') FROM public.contact_entries x
   UNION ALL SELECT 'announcements', count(*), coalesce(md5(string_agg(md5(x::text), '' ORDER BY x.id)), '') FROM public.announcements x

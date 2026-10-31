@@ -4,6 +4,7 @@ name: Weekly encrypted backup
 # (with required reviewers if desired) holding:
 #   SOURCE_DATABASE_URL  read connection to the production database (sslmode=require)
 #   AGE_RECIPIENT        the key custodian's PUBLIC key (age1...). The private key is never stored here.
+# and the environment VARIABLE (not secret) SUPABASE_URL, so photo files are included.
 # The encrypted file is kept as a workflow artifact for 56 days (8 weekly copies, P-08/O-9).
 on:
   schedule:
@@ -27,6 +28,7 @@ jobs:
         env:
           SOURCE_DATABASE_URL: ${{ secrets.SOURCE_DATABASE_URL }}
           AGE_RECIPIENT: ${{ secrets.AGE_RECIPIENT }}
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           AGE_BIN: dev/bin/age
           OUT_DIR: backup-out
         run: bash scripts/backup/export.sh

@@ -28,6 +28,8 @@ that would remove the last one.
   name, number and bank detail **with management**, tick the confirmation, **Verify**, then
   **Publish**. Any later change needs verifying again. Bank accounts stay hidden unless
   management has decided to publish payment details (O-4).
+- **Meal photos (Administrators):** in the menu draft, each meal of each day has a photo box: choose a JPEG, PNG or WebP (up to 4 MB), describe it, **Upload photo**. It goes live with the next menu publication. Photos are resized and their hidden location data is removed automatically.
+- **Gallery (Administrators):** Portal → **Gallery** → upload with a description and optional caption; it stays a draft until **Publish**. **Archive** removes it from the site. Published gallery photos also appear on the Home page.
 - **Announcements:** write, set the dates (Kampala time), **Publish**, and **Archive** when no
   longer needed.
 - **Timing:** the public site shows a published change within about 30 seconds (decision
@@ -54,8 +56,11 @@ months, and update the privacy notice.
 | Weekly encrypted export | Application data and staff accounts | GitHub Actions artifact, kept 56 days | _Weekly encrypted backup_ workflow runs |
 | Code and migrations     | Schema and application              | GitHub repository                     | —                                       |
 
-No files are uploaded in Release 1, so there is no Storage bucket to back up. If image
-upload is added later, back up the bucket separately (database backups do not include files).
+Photos live in the Storage bucket `menu-photos`. Supabase's database backups do **not**
+include Storage files, so the weekly export downloads every photo the database refers to and
+includes it in the encrypted file (needs the `SUPABASE_URL` variable on the backup workflow).
+Files that no version or gallery item refers to any more are left in the bucket; that is
+harmless, and they can be cleaned up by hand if space ever matters.
 
 **Key custody (O-9):** the custodian runs `age-keygen -o custodian.key` on their own
 computer. They give only the printed **public** key to the `AGE_RECIPIENT` secret, and keep
@@ -79,6 +84,8 @@ The public site keeps serving cached pages throughout.
    It verifies the file hashes, loads the data, and then checks every table's row count and
    checksum and the Administrator invariant. **Promote only if it prints `restore verified`.**
 5. Point the application at the restored database, or restore the same point into production.
+   If photos were lost, upload the files restore.sh placed in `restored-photos/` to the
+   `menu-photos` bucket with the same folder paths (Supabase dashboard → Storage).
 6. Press **Refresh public website** in the portal. Cached pages may otherwise keep showing
    pre-restore content.
 7. Run `node scripts/smoke.mjs https://<domain>` and check one portal journey. Re-enable publishing.

@@ -38,3 +38,8 @@ fi
 OK=$(psql -X -A -t -c "SELECT public.check_staff_invariants()" "$TARGET_DATABASE_URL")
 [ "$OK" = "t" ] || { echo "staff invariant check failed" >&2; exit 1; }
 echo "staff invariant consistent; restore verified"
+if [ -n "$(find "$WORK/photos" -type f 2>/dev/null | head -1)" ]; then
+  KEEP="${PHOTO_RESTORE_DIR:-./restored-photos}"
+  mkdir -p "$KEEP" && cp -r "$WORK/photos/." "$KEEP/"
+  echo "photo files restored to $KEEP ($(find "$KEEP" -type f | wc -l) files): upload them to the menu-photos bucket with the same paths (docs/OPERATIONS.md, Restore)"
+fi
