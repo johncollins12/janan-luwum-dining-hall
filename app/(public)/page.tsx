@@ -3,6 +3,7 @@ import { AnnouncementList } from '@/components/announcement-list';
 import { TodayMenu } from '@/components/menu-browser';
 import { OfferingCards } from '@/components/offering-cards';
 import { GallerySlideshow } from '@/components/gallery-slideshow';
+import { PaymentDetails } from '@/components/payment-details';
 import { site } from '@/content/site';
 import {
   getPublishedAnnouncements,
@@ -24,6 +25,7 @@ export default async function HomePage() {
     getPublishedGallery(),
   ]);
   const phone = contacts.entries.find((c) => c.kind === 'phone');
+  const banks = contacts.entries.filter((c) => c.kind === 'bank_account');
   return (
     <>
       <section className="bg-plum-800 text-white">
@@ -75,6 +77,12 @@ export default async function HomePage() {
           <OfferingCards entries={offerings.entries} phone={phone?.value ?? null} compact />
         </div>
       </section>
+
+      {banks.length > 0 && (
+        <div className="container-page mt-8">
+          <PaymentDetails banks={banks} />
+        </div>
+      )}
 
       {gallery.length > 0 && (
         <section aria-labelledby="gallery-heading" className="container-page mt-14">

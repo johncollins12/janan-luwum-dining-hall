@@ -226,6 +226,15 @@ test.describe('content lifecycle through the portal', () => {
     await expect(page.getByText('9030021267359')).toBeVisible();
     await expect(page.getByText('Stanbic Bank')).toBeVisible();
     expect(await axe(page)).toEqual([]);
+    // Same section on the Home page.
+    await eventually(
+      page,
+      '/',
+      async () => (await page.getByRole('heading', { name: 'How to make payments' }).count()) > 0,
+    );
+    await expect(page.getByText('Ensure to include bank charges in all payments.')).toBeVisible();
+    await expect(page.getByText('9030021267359')).toBeVisible();
+    expect(await axe(page)).toEqual([]);
     // Bank details are not listed on the Contact page.
     await page.goto('/contact');
     await expect(page.locator('body')).not.toContainText('9030021267359');

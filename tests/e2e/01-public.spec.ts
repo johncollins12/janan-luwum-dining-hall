@@ -29,6 +29,7 @@ test.describe('public site before any content is published', () => {
       page.getByText('Meal plans and prices will appear here once the dining hall confirms them.'),
     ).toBeVisible();
     await expect(page.locator('body')).not.toContainText('UGX');
+    await expect(page.getByRole('heading', { name: 'How to make payments' })).toHaveCount(0);
     await page.goto('/meal-plans');
     await expect(page.getByRole('heading', { name: 'How to make payments' })).toHaveCount(0);
     await page.goto('/contact');
