@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync, openSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { expect, test, type Page } from '@playwright/test';
-import { act, message, signIn, signOut } from './helpers';
+import { act, axe, message, signIn, signOut } from './helpers';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -182,6 +182,53 @@ test.describe('content lifecycle through the portal', () => {
       'href',
       'tel:0700000001',
     );
+  });
+
+  test('payment details appear only after verification, with the flyer instructions (A-23)', async ({ page }) => {
+    await signIn(page, 'admin');
+    await page.goto('/admin/contacts');
+    await act(page, () => page.getByRole('button', { name: 'Start editing (copy of live version)' }).click());
+    for (const [bank, number] of [
+      ['Centenary Bank', '3100095767'],
+      ['Stanbic Bank', '9030021267359'],
+    ] as const) {
+      const add = page.locator('form', { has: page.getByRole('heading', { name: 'Add a contact detail' }) });
+      await add.getByLabel('Type').selectOption('bank_account');
+      await add.getByLabel('Label').fill('Bank account');
+      await add.getByLabel('Value').fill(number);
+      await add.getByLabel('Account name (bank only)').fill('Pearlek Classic Hotels & Travel Courts Limited');
+      await add.getByLabel('Bank name (bank only)').fill(bank);
+      await add.getByLabel('Show on website').check();
+      await act(page, () => add.getByRole('button', { name: 'Add' }).click());
+      await expect(message(page, 'Contact added to the draft.')).toBeVisible();
+    }
+    // Draft only: nothing about payments is public yet.
+    await page.goto('/meal-plans');
+    await expect(page.getByRole('heading', { name: 'How to make payments' })).toHaveCount(0);
+    await expect(page.locator('body')).not.toContainText('9030021267359');
+
+    await page.goto('/admin/contacts');
+    await page.getByLabel('I have checked every detail with management').check();
+    await act(page, () => page.getByRole('button', { name: 'Verify' }).click());
+    await act(page, () => page.getByRole('button', { name: 'Publish to website' }).click());
+    await expect(message(page, 'Published.')).toBeVisible();
+
+    await eventually(
+      page,
+      '/meal-plans',
+      async () => (await page.getByRole('heading', { name: 'How to make payments' }).count()) > 0,
+    );
+    await expect(
+      page.getByText('Please make all meal payments in the name of Pearlek Classic Hotels & Travel Courts Limited.'),
+    ).toBeVisible();
+    await expect(page.getByText('Ensure to include bank charges in all payments.')).toBeVisible();
+    await expect(page.getByText('3100095767')).toBeVisible();
+    await expect(page.getByText('9030021267359')).toBeVisible();
+    await expect(page.getByText('Stanbic Bank')).toBeVisible();
+    expect(await axe(page)).toEqual([]);
+    // Bank details are not listed on the Contact page.
+    await page.goto('/contact');
+    await expect(page.locator('body')).not.toContainText('9030021267359');
   });
 
   test('editor publishes an announcement and it appears on the home page; archiving removes it', async ({ page }) => {

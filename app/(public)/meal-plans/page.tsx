@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { OfferingCards } from '@/components/offering-cards';
+import { site } from '@/content/site';
 import { getPublishedContacts, getPublishedOfferings } from '@/lib/data/public';
 import { formatDateTime } from '@/lib/format';
 
@@ -25,15 +26,25 @@ export default async function MealPlansPage() {
       {banks.length > 0 && (
         <section aria-labelledby="pay" className="card mt-8">
           <h2 id="pay" className="text-xl font-bold">
-            Bank accounts
+            How to make payments
           </h2>
+          {(() => {
+            // The account name comes from the verified entries themselves (A-23).
+            const names = [...new Set(banks.map((b) => b.account_name).filter(Boolean))];
+            return names.length === 1 ? (
+              <p className="mt-2">
+                Please make all meal payments in the name of <strong>{names[0]}</strong>.
+              </p>
+            ) : null;
+          })()}
+          <p className="mt-1">{site.paymentNote}</p>
+          <h3 className="mt-5 font-bold">Bank account details</h3>
           <ul className="mt-3 grid gap-3 sm:grid-cols-2">
             {banks.map((b) => (
               <li key={b.id} className="rounded-lg bg-plum-50 p-3">
-                <span className="block text-sm text-navy-500">{b.label}</span>
                 <span className="block font-semibold">{b.bank_name}</span>
-                <span className="block">Account name: {b.account_name}</span>
-                <span className="block font-mono text-lg">{b.value}</span>
+                <span className="block font-mono text-lg tracking-wide">{b.value}</span>
+                <span className="block text-sm text-navy-700">Account name: {b.account_name}</span>
               </li>
             ))}
           </ul>

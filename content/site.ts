@@ -27,6 +27,8 @@ export const site = {
     'Offering students training opportunities, especially those pursuing hospitality-related courses',
     'Price fairness: high-quality food at reasonable, competitive prices',
   ],
+  // SRC-F "How to make payments": shown only next to verified, published bank accounts (A-23).
+  paymentNote: 'Ensure to include bank charges in all payments.',
   // Branding hierarchy, privacy controller and retention period await management.
   pendingApproval: {
     brandingHierarchy: true, // O-1
