@@ -129,7 +129,8 @@ test.describe('customer feedback', () => {
   test('the per-visitor limit stops repeated submissions with a polite message', async ({ page }) => {
     await page.goto('/feedback');
     let limited = false;
-    for (let i = 0; i < 12 && !limited; i++) {
+    // Fixed 10-minute windows: if a window boundary falls mid-test, up to 21 attempts are needed.
+    for (let i = 0; i < 25 && !limited; i++) {
       await page.goto('/feedback');
       await page.getByLabel('What is your feedback about? *').selectOption('other');
       await page.getByLabel('Your message *').fill(`Rate limit probe number ${i} for testing.`);

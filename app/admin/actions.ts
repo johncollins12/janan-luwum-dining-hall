@@ -1,10 +1,9 @@
 'use server';
 
-import { revalidateTag } from 'next/cache';
+import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { requireStaff } from '@/lib/auth';
-import { TAGS } from '@/lib/data/public';
 import { friendlyDbError } from '@/lib/errors';
 import { checkUpload, processPhoto, storePhoto } from '@/lib/photos';
 import type { Section } from '@/lib/types';
@@ -121,7 +120,7 @@ export async function refreshPublicSite() {
   await requireStaff(['administrator', 'content_editor']);
   // Manual, immediate refresh. Use only while the database is healthy: a purge followed by
   // an outage shows an error page until the database returns (decision A-14).
-  for (const tag of Object.values(TAGS)) revalidateTag(tag);
+  revalidatePath('/', 'layout');
   back('/admin', 'notice', 'The public website has been refreshed from the published content.');
 }
 
