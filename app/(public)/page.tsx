@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { AnnouncementList } from '@/components/announcement-list';
 import { TodayMenu } from '@/components/menu-browser';
 import { OfferingCards } from '@/components/offering-cards';
-import { Photo } from '@/components/photo';
+import { GallerySlideshow } from '@/components/gallery-slideshow';
 import { site } from '@/content/site';
 import {
   getPublishedAnnouncements,
@@ -86,13 +86,9 @@ export default async function HomePage() {
               See the gallery
             </Link>
           </div>
-          <ul className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3">
-            {gallery.slice(0, 6).map((g) => (
-              <li key={g.id}>
-                <Photo {...g} alt={g.alt_text} sizes="(min-width: 768px) 33vw, 50vw" className="aspect-[4/3]" />
-              </li>
-            ))}
-          </ul>
+          <div className="mt-4">
+            <GallerySlideshow photos={gallery} />
+          </div>
         </section>
       )}
 

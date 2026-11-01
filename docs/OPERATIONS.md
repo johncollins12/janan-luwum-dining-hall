@@ -29,7 +29,7 @@ that would remove the last one.
   **Publish**. Any later change needs verifying again. Bank accounts stay hidden unless
   management has decided to publish payment details (O-4).
 - **Meal photos (Administrators):** in the menu draft, each meal of each day has a photo box: choose a JPEG, PNG or WebP (up to 4 MB), describe it, **Upload photo**. It goes live with the next menu publication. Photos are resized and their hidden location data is removed automatically.
-- **Gallery (Administrators):** Portal → **Gallery** → upload with a description and optional caption; it stays a draft until **Publish**. **Archive** removes it from the site. Published gallery photos also appear on the Home page.
+- **Gallery (Administrators):** Portal → **Gallery** → upload with a description and optional caption; it stays a draft until **Publish**. **Archive** removes it from the site. Every published gallery photo also appears in the Home page slideshow (moves every 5 seconds; visitors can pause it).
 - **Announcements:** write, set the dates (Kampala time), **Publish**, and **Archive** when no
   longer needed.
 - **Timing:** the public site shows a published change within about 30 seconds (decision

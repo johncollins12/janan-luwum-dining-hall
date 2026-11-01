@@ -131,7 +131,7 @@ export async function getPublishedGallery(): Promise<GalleryPhoto[]> {
     .eq('status', 'published')
     .order('sort_order')
     .order('published_at', { ascending: false })
-    .limit(60);
+    .limit(200); // A-22: all published photos (safety cap)
   if (error) throw new Error(`gallery unavailable: ${error.code ?? error.message}`);
   return (data ?? []).map(toGalleryPhoto);
 }

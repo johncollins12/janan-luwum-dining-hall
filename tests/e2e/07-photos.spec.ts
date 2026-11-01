@@ -150,11 +150,64 @@ test.describe('photos (A-19)', () => {
     await expect(page.getByAltText('Chapati and tea at breakfast')).toBeVisible();
   });
 
-  test('archiving removes a gallery photo from the site', async ({ page }) => {
+  test('home page shows published gallery photos as an accessible slideshow (A-22)', async ({ page, browser }) => {
     await signIn(page, 'admin');
     await page.goto('/admin/gallery');
-    await act(page, () => page.getByRole('button', { name: 'Archive' }).first().click());
-    await expect(message(page, 'Photo archived')).toBeVisible();
+    await page.locator('#photo').setInputFiles({
+      name: 'matooke.png',
+      mimeType: 'image/png',
+      buffer: await sharp({ create: { width: 1200, height: 900, channels: 3, background: '#6a8f3a' } })
+        .png()
+        .toBuffer(),
+    });
+    await page.getByLabel('Describe the photo (for screen readers)').fill('Steamed matooke with groundnut sauce');
+    await act(page, () => page.getByRole('button', { name: 'Upload as draft' }).click());
+    await act(page, () => page.getByRole('button', { name: 'Publish', exact: true }).click());
+    await expect(message(page, 'Photo published.')).toBeVisible();
+
+    const counter = page.getByTestId('slide-counter');
+    await eventually(page, '/', async () => (await counter.count()) > 0 && (await counter.innerText()).endsWith('/ 2'));
+    const show = page.getByRole('region', { name: 'Photos from the dining hall' });
+    await expect(show).toHaveAttribute('aria-roledescription', 'carousel');
+    expect(await axe(page)).toEqual([]);
+
+    // Arrows move the slides; only gallery photos are in it (no meal photo).
+    await page.getByRole('button', { name: 'Pause slideshow' }).click();
+    await expect(page.getByRole('button', { name: 'Play slideshow' })).toBeVisible();
+    const first = await counter.innerText();
+    await page.getByRole('button', { name: 'Next photo' }).click();
+    await expect(counter).not.toHaveText(first);
+    await page.getByRole('button', { name: 'Previous photo' }).click();
+    await expect(counter).toHaveText(first);
+    await expect(show.getByAltText('Plate of pilau rice with beans')).toHaveCount(0);
+
+    // Paused: stays put. Playing (pointer and focus away): advances on its own within ~5 s.
+    await page.mouse.move(0, 0);
+    await page.waitForTimeout(6500);
+    await expect(counter).toHaveText(first);
+    await page.getByRole('button', { name: 'Play slideshow' }).click();
+    await page.mouse.move(0, 0);
+    await page.locator('h1').click();
+    await expect(counter).not.toHaveText(first, { timeout: 8000 });
+
+    // Visitors who prefer reduced motion get a paused slideshow.
+    const ctx = await browser.newContext({ reducedMotion: 'reduce' });
+    const calm = await ctx.newPage();
+    await calm.goto('/');
+    await expect(calm.getByRole('button', { name: 'Play slideshow' })).toBeVisible();
+    const start = await calm.getByTestId('slide-counter').innerText();
+    await calm.waitForTimeout(6500);
+    await expect(calm.getByTestId('slide-counter')).toHaveText(start);
+    await ctx.close();
+  });
+
+  test('archiving removes gallery photos from the site', async ({ page }) => {
+    await signIn(page, 'admin');
+    await page.goto('/admin/gallery');
+    while ((await page.getByRole('button', { name: 'Archive' }).count()) > 0) {
+      await act(page, () => page.getByRole('button', { name: 'Archive' }).first().click());
+      await expect(message(page, 'Photo archived')).toBeVisible();
+    }
     await eventually(page, '/gallery', async () => (await page.getByText('Photos will appear here soon.').count()) > 0);
   });
 
