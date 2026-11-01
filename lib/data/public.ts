@@ -54,63 +54,63 @@ export interface PublishedMenu extends Published<MenuEntry> {
 }
 
 export async function getPublishedMenu(): Promise<PublishedMenu> {
-    const v = await publishedVersion('menu');
-    if (!v) return { publishedAt: null, entries: [], photos: [] };
-    const { data, error } = await publicClient()
-      .from('menu_entries')
-      .select('id, version_id, day_of_week, meal_period, position, name, source_label, note')
-      .eq('version_id', v.id)
-      .order('day_of_week')
-      .order('position');
-    if (error) throw new Error(`menu entries unavailable: ${error.code ?? error.message}`);
-    const { data: photos, error: pe } = await publicClient()
-      .from('menu_meal_photos')
-      .select('id, version_id, day_of_week, meal_period, image_path, thumb_path, width, height, alt_text')
-      .eq('version_id', v.id);
-    if (pe) throw new Error(`meal photos unavailable: ${pe.code ?? pe.message}`);
-    return {
-      publishedAt: v.published_at,
-      entries: (data ?? []) as MenuEntry[],
-      photos: (photos ?? []).map(toMealPhoto),
-    };
+  const v = await publishedVersion('menu');
+  if (!v) return { publishedAt: null, entries: [], photos: [] };
+  const { data, error } = await publicClient()
+    .from('menu_entries')
+    .select('id, version_id, day_of_week, meal_period, position, name, source_label, note')
+    .eq('version_id', v.id)
+    .order('day_of_week')
+    .order('position');
+  if (error) throw new Error(`menu entries unavailable: ${error.code ?? error.message}`);
+  const { data: photos, error: pe } = await publicClient()
+    .from('menu_meal_photos')
+    .select('id, version_id, day_of_week, meal_period, image_path, thumb_path, width, height, alt_text')
+    .eq('version_id', v.id);
+  if (pe) throw new Error(`meal photos unavailable: ${pe.code ?? pe.message}`);
+  return {
+    publishedAt: v.published_at,
+    entries: (data ?? []) as MenuEntry[],
+    photos: (photos ?? []).map(toMealPhoto),
+  };
 }
 
 export async function getPublishedOfferings(): Promise<Published<OfferingEntry>> {
-    const v = await publishedVersion('offerings');
-    if (!v) return { publishedAt: null, entries: [] };
-    const { data, error } = await publicClient()
-      .from('offering_entries')
-      .select(
-        'id, version_id, code, kind, public_name, price_ugx, price_basis, inclusions_text, show_publicly, sort_order',
-      )
-      .eq('version_id', v.id)
-      .order('sort_order');
-    if (error) throw new Error(`offerings unavailable: ${error.code ?? error.message}`);
-    return { publishedAt: v.published_at, entries: (data ?? []) as OfferingEntry[] };
+  const v = await publishedVersion('offerings');
+  if (!v) return { publishedAt: null, entries: [] };
+  const { data, error } = await publicClient()
+    .from('offering_entries')
+    .select(
+      'id, version_id, code, kind, public_name, price_ugx, price_basis, inclusions_text, show_publicly, sort_order',
+    )
+    .eq('version_id', v.id)
+    .order('sort_order');
+  if (error) throw new Error(`offerings unavailable: ${error.code ?? error.message}`);
+  return { publishedAt: v.published_at, entries: (data ?? []) as OfferingEntry[] };
 }
 
 export async function getPublishedContacts(): Promise<Published<ContactEntry>> {
-    const v = await publishedVersion('contacts');
-    if (!v) return { publishedAt: null, entries: [] };
-    const { data, error } = await publicClient()
-      .from('contact_entries')
-      .select('id, version_id, kind, meal_period, label, value, account_name, bank_name, show_publicly, sort_order')
-      .eq('version_id', v.id)
-      .order('sort_order');
-    if (error) throw new Error(`contacts unavailable: ${error.code ?? error.message}`);
-    return { publishedAt: v.published_at, entries: (data ?? []) as ContactEntry[] };
+  const v = await publishedVersion('contacts');
+  if (!v) return { publishedAt: null, entries: [] };
+  const { data, error } = await publicClient()
+    .from('contact_entries')
+    .select('id, version_id, kind, meal_period, label, value, account_name, bank_name, show_publicly, sort_order')
+    .eq('version_id', v.id)
+    .order('sort_order');
+  if (error) throw new Error(`contacts unavailable: ${error.code ?? error.message}`);
+  return { publishedAt: v.published_at, entries: (data ?? []) as ContactEntry[] };
 }
 
 /** Published announcements; the start/end window is applied in the browser (v3 §5.4). */
 export async function getPublishedAnnouncements(): Promise<Announcement[]> {
-    const { data, error } = await publicClient()
-      .from('announcements')
-      .select('id, title, body, starts_at, ends_at, status')
-      .eq('status', 'published')
-      .order('starts_at', { ascending: false })
-      .limit(20);
-    if (error) throw new Error(`announcements unavailable: ${error.code ?? error.message}`);
-    return (data ?? []) as Announcement[];
+  const { data, error } = await publicClient()
+    .from('announcements')
+    .select('id, title, body, starts_at, ends_at, status')
+    .eq('status', 'published')
+    .order('starts_at', { ascending: false })
+    .limit(20);
+  if (error) throw new Error(`announcements unavailable: ${error.code ?? error.message}`);
+  return (data ?? []) as Announcement[];
 }
 
 type PhotoRow = { image_path: string; thumb_path: string };
@@ -125,13 +125,13 @@ export function toGalleryPhoto(r: PhotoRow & Omit<GalleryPhoto, 'url' | 'thumbUr
 
 /** Published gallery photos, newest first within the chosen order. */
 export async function getPublishedGallery(): Promise<GalleryPhoto[]> {
-    const { data, error } = await publicClient()
-      .from('gallery_photos')
-      .select('id, image_path, thumb_path, width, height, alt_text, caption, sort_order')
-      .eq('status', 'published')
-      .order('sort_order')
-      .order('published_at', { ascending: false })
-      .limit(60);
-    if (error) throw new Error(`gallery unavailable: ${error.code ?? error.message}`);
-    return (data ?? []).map(toGalleryPhoto);
+  const { data, error } = await publicClient()
+    .from('gallery_photos')
+    .select('id, image_path, thumb_path, width, height, alt_text, caption, sort_order')
+    .eq('status', 'published')
+    .order('sort_order')
+    .order('published_at', { ascending: false })
+    .limit(60);
+  if (error) throw new Error(`gallery unavailable: ${error.code ?? error.message}`);
+  return (data ?? []).map(toGalleryPhoto);
 }
