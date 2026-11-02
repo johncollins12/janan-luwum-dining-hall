@@ -78,6 +78,16 @@ test.describe('public site before any content is published', () => {
       expect(all.includes(s), 'a server secret appeared in browser-delivered content').toBe(false);
   });
 
+  test('the UCU crest shows in the header on every page and is decorative (A-24) @mobile', async ({ page }) => {
+    for (const [path] of PAGES) {
+      await page.goto(path);
+      const crest = page.locator('header img[src="/brand/ucu-crest.webp"]');
+      await expect(crest).toBeVisible();
+      await expect(crest).toHaveAttribute('alt', '');
+      await expect.poll(() => crest.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(true);
+    }
+  });
+
   test('health endpoint reports the database', async ({ request }) => {
     const r = await request.get('/api/health');
     expect(r.status()).toBe(200);

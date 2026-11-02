@@ -22,9 +22,20 @@ export function SiteHeader() {
         Skip to content
       </a>
       <div className="container-page flex min-h-16 items-center justify-between gap-4 py-2">
-        <Link href="/" className="no-underline">
-          <span className="block text-lg font-extrabold leading-tight text-plum-800 sm:text-xl">{site.name}</span>
-          <span className="block text-xs text-navy-500">{site.university}</span>
+        <Link href="/" className="flex items-center gap-3 no-underline">
+          {/* Decorative: the university's name is written right next to it. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={site.crest.src}
+            alt=""
+            width={site.crest.width}
+            height={site.crest.height}
+            className="h-11 w-auto"
+          />
+          <span>
+            <span className="block text-lg leading-tight font-extrabold text-plum-800 sm:text-xl">{site.name}</span>
+            <span className="block text-xs text-navy-500">{site.university}</span>
+          </span>
         </Link>
         <nav aria-label="Main" className="hidden lg:block">
           <ul className="flex items-center gap-1">
