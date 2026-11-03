@@ -1,14 +1,16 @@
 import Link from 'next/link';
 import { AnnouncementList } from '@/components/announcement-list';
+import { GallerySlideshow } from '@/components/gallery-slideshow';
 import { TodayMenu } from '@/components/menu-browser';
 import { OfferingCards } from '@/components/offering-cards';
-import { GallerySlideshow } from '@/components/gallery-slideshow';
 import { PaymentDetails } from '@/components/payment-details';
+import { Photo } from '@/components/photo';
+import { QuickLinks, type QuickLink } from '@/components/quick-links';
 import { site } from '@/content/site';
 import {
   getPublishedAnnouncements,
-  getPublishedGallery,
   getPublishedContacts,
+  getPublishedGallery,
   getPublishedMenu,
   getPublishedOfferings,
 } from '@/lib/data/public';
@@ -26,27 +28,63 @@ export default async function HomePage() {
   ]);
   const phone = contacts.entries.find((c) => c.kind === 'phone');
   const banks = contacts.entries.filter((c) => c.kind === 'bank_account');
+  const heroPhoto = gallery[0];
+
+  const links: QuickLink[] = [
+    { href: '/menu', label: 'Today’s menu', icon: 'menu', tone: 'bg-sun-400 text-navy-900' },
+    { href: '/meal-plans', label: 'Meal plans', icon: 'plans', tone: 'bg-plum-700 text-white' },
+    ...(banks.length
+      ? [{ href: '/meal-plans#pay', label: 'How to pay', icon: 'pay', tone: 'bg-navy-900 text-white' } as QuickLink]
+      : []),
+    { href: '/gallery', label: 'Gallery', icon: 'gallery', tone: 'bg-plum-100 text-plum-800' },
+    { href: '/feedback', label: 'Feedback', icon: 'feedback', tone: 'bg-white text-navy-900' },
+    { href: '/contact', label: 'Contact', icon: 'contact', tone: 'bg-navy-700 text-white' },
+  ];
+
   return (
     <>
-      <section className="bg-plum-800 text-white">
-        <div className="container-page py-14 sm:py-20">
-          <p className="text-sm font-semibold tracking-wide text-sun-300 uppercase">{site.university}</p>
-          <h1 className="mt-2 max-w-3xl text-4xl font-extrabold leading-tight sm:text-5xl">{site.name}</h1>
-          <p className="mt-4 max-w-2xl text-lg text-white/90">Breakfast, lunch and dinner for {site.servesSentence}.</p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Link href="/menu" className="btn bg-sun-400 text-navy-900 no-underline hover:bg-sun-300">
-              See today’s menu
-            </Link>
-            <Link href="/meal-plans" className="btn border border-white text-white no-underline hover:bg-white/10">
-              Compare meal plans
-            </Link>
+      <section className="bg-gradient-to-br from-plum-800 via-plum-700 to-plum-600 text-white">
+        <div className="container-page grid items-center gap-8 pt-12 pb-16 sm:pt-16 lg:grid-cols-2">
+          <div>
+            <p className="text-sm font-semibold tracking-wide text-sun-300 uppercase">{site.university}</p>
+            <h1 className="mt-2 text-4xl leading-tight font-extrabold sm:text-5xl">{site.name}</h1>
+            <p className="mt-4 max-w-xl text-lg text-white/90">
+              Breakfast, lunch and dinner for {site.servesSentence}.
+            </p>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <Link href="/menu" className="btn bg-sun-400 text-navy-900 no-underline hover:bg-sun-300">
+                See today’s menu
+              </Link>
+              <Link href="/meal-plans" className="btn border border-white text-white no-underline hover:bg-white/10">
+                Compare meal plans
+              </Link>
+            </div>
           </div>
+          {heroPhoto ? (
+            <div className="hidden rotate-1 rounded-3xl bg-white/10 p-2 shadow-2xl ring-1 ring-white/30 lg:block">
+              <Photo
+                {...heroPhoto}
+                alt={heroPhoto.alt_text}
+                priority
+                sizes="(min-width: 1024px) 560px, 100vw"
+                className="aspect-[4/3]"
+              />
+            </div>
+          ) : (
+            <div aria-hidden="true" className="hidden grid-cols-3 gap-3 lg:grid">
+              <div className="h-40 rounded-3xl bg-sun-400" />
+              <div className="mt-8 h-40 rounded-3xl bg-white/20" />
+              <div className="h-40 rounded-3xl bg-navy-900/60" />
+            </div>
+          )}
         </div>
       </section>
 
+      <QuickLinks links={links} />
+
       <AnnouncementList items={announcements} />
 
-      <section aria-labelledby="today-heading" className="container-page mt-12">
+      <section aria-labelledby="today-heading" className="container-page mt-10">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <h2 id="today-heading" className="text-2xl font-bold">
             Today’s menu
@@ -64,52 +102,31 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <section aria-labelledby="plans-heading" className="container-page mt-14">
-        <div className="flex flex-wrap items-end justify-between gap-2">
-          <h2 id="plans-heading" className="text-2xl font-bold">
-            Meal plans and walk-in meals
-          </h2>
-          <Link href="/meal-plans" className="font-semibold text-plum-700">
-            All options
-          </Link>
-        </div>
-        <div className="mt-4">
-          <OfferingCards entries={offerings.entries} phone={phone?.value ?? null} compact />
-        </div>
-      </section>
-
-      {banks.length > 0 && (
-        <div className="container-page mt-8">
-          <PaymentDetails banks={banks} />
-        </div>
-      )}
-
-      {gallery.length > 0 && (
-        <section aria-labelledby="gallery-heading" className="container-page mt-14">
+      <section aria-labelledby="plans-heading" className="mt-12 bg-plum-50 py-10">
+        <div className="container-page">
           <div className="flex flex-wrap items-end justify-between gap-2">
-            <h2 id="gallery-heading" className="text-2xl font-bold">
-              From our kitchen
+            <h2 id="plans-heading" className="text-2xl font-bold">
+              Meal plans and walk-in meals
             </h2>
-            <Link href="/gallery" className="font-semibold text-plum-700">
-              See the gallery
+            <Link href="/meal-plans" className="font-semibold text-plum-700">
+              All options
             </Link>
           </div>
           <div className="mt-4">
-            <GallerySlideshow photos={gallery} />
+            <OfferingCards entries={offerings.entries} phone={phone?.value ?? null} compact />
           </div>
-        </section>
-      )}
+        </div>
+      </section>
 
-      <section aria-labelledby="visit-heading" className="container-page mt-14">
-        <div className="card grid gap-4 sm:grid-cols-2 sm:items-center">
-          <div>
-            <h2 id="visit-heading" className="text-2xl font-bold">
-              Visit us
-            </h2>
-            <p className="mt-2 text-navy-700">{site.locationText}</p>
-            <p className="mt-1 text-navy-700">Open to {site.servesSentence}.</p>
-          </div>
-          <div className="flex flex-wrap gap-3 sm:justify-end">
+      <div className={`container-page mt-10 grid gap-6 ${banks.length ? 'lg:grid-cols-3' : ''}`}>
+        {banks.length > 0 && <PaymentDetails banks={banks} className="lg:col-span-2" />}
+        <section aria-labelledby="visit-heading" className="card border-t-8 border-t-sun-400">
+          <h2 id="visit-heading" className="text-2xl font-bold">
+            Visit us
+          </h2>
+          <p className="mt-2 text-navy-700">{site.locationText}</p>
+          <p className="mt-1 text-navy-700">Open to {site.servesSentence}.</p>
+          <div className="mt-4 flex flex-wrap gap-3">
             {phone && (
               <a className="btn-primary no-underline" href={`tel:${phone.value.replace(/\s+/g, '')}`}>
                 Call {phone.value}
@@ -122,8 +139,26 @@ export default async function HomePage() {
               Give feedback
             </Link>
           </div>
-        </div>
-      </section>
+        </section>
+      </div>
+
+      {gallery.length > 0 && (
+        <section aria-labelledby="gallery-heading" className="mt-12 bg-sun-300/25 py-10">
+          <div className="container-page">
+            <div className="flex flex-wrap items-end justify-between gap-2">
+              <h2 id="gallery-heading" className="text-2xl font-bold">
+                From our kitchen
+              </h2>
+              <Link href="/gallery" className="font-semibold text-plum-800">
+                See the gallery
+              </Link>
+            </div>
+            <div className="mt-4">
+              <GallerySlideshow photos={gallery} />
+            </div>
+          </div>
+        </section>
+      )}
     </>
   );
 }

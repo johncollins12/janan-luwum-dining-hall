@@ -21,15 +21,23 @@ function photoFor(photos: MealPhoto[], day: number, meal: MealPeriod) {
   return photos.find((p) => p.day_of_week === day && p.meal_period === meal);
 }
 
+/** Colour per meal (feedback item 3); text colours chosen for WCAG AA contrast. */
+export const MEAL_STYLE: Record<MealPeriod, { band: string; edge: string }> = {
+  breakfast: { band: 'bg-sun-400 text-navy-900', edge: 'border-t-sun-400' },
+  lunch: { band: 'bg-plum-700 text-white', edge: 'border-t-plum-700' },
+  dinner: { band: 'bg-navy-900 text-white', edge: 'border-t-navy-900' },
+};
+
 function MealList({ items, meal }: { items: MenuEntry[]; meal: MealPeriod }) {
   if (items.length === 0)
     return <p className="text-sm text-navy-500">No {MEAL_LABEL[meal].toLowerCase()} items listed.</p>;
+  // Compact tiles instead of a long list (feedback item 2).
   return (
-    <ul className="grid gap-2">
+    <ul className="flex flex-wrap gap-2">
       {items.map((i) => (
-        <li key={i.id} className="rounded-lg bg-plum-50 px-3 py-2">
-          <span className="font-semibold">{i.name}</span>
-          {i.note && <span className="block text-sm text-navy-700">{i.note}</span>}
+        <li key={i.id} className="rounded-xl border border-line bg-white px-3 py-1.5 text-sm font-semibold shadow-sm">
+          {i.name}
+          {i.note && <span className="block text-xs font-normal text-navy-700">{i.note}</span>}
         </li>
       ))}
     </ul>
@@ -46,7 +54,11 @@ export function WeekGrid({ entries }: { entries: MenuEntry[] }) {
           </h3>
           {MEAL_PERIODS.map((m) => (
             <div key={m} className="mt-3">
-              <h4 className="eyebrow">{MEAL_LABEL[m]}</h4>
+              <h4
+                className={`inline-block rounded-md px-2 py-0.5 text-xs font-bold tracking-wide uppercase ${MEAL_STYLE[m].band}`}
+              >
+                {MEAL_LABEL[m]}
+              </h4>
               <div className="mt-2">
                 <MealList items={itemsFor(entries, day, m)} meal={m} />
               </div>
@@ -138,7 +150,11 @@ export function MenuBrowser({ entries, photos = [] }: { entries: MenuEntry[]; ph
           Full week
         </button>
       </div>
-      <section aria-live="polite" aria-labelledby="day-heading" className="card mt-4">
+      <section
+        aria-live="polite"
+        aria-labelledby="day-heading"
+        className={`card mt-4 border-t-8 ${MEAL_STYLE[meal].edge}`}
+      >
         <h2 id="day-heading" className="text-xl font-bold text-plum-800">
           {DAYS[day]} · {MEAL_LABEL[meal]}
         </h2>
@@ -168,20 +184,29 @@ export function TodayMenu({ entries, photos = [] }: { entries: MenuEntry[]; phot
       <p className="mb-3 font-semibold">{DAYS[day]}</p>
       <div className="grid gap-4 md:grid-cols-3">
         {MEAL_PERIODS.map((m) => (
-          <section key={m} aria-labelledby={`today-${m}`} className="card">
-            <h3 id={`today-${m}`} className="eyebrow">
+          <section
+            key={m}
+            aria-labelledby={`today-${m}`}
+            className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm"
+          >
+            <h3
+              id={`today-${m}`}
+              className={`px-4 py-2 text-sm font-bold tracking-wide uppercase ${MEAL_STYLE[m].band}`}
+            >
               {MEAL_LABEL[m]}
             </h3>
-            {(() => {
-              const p = photoFor(photos, day, m);
-              return p ? (
-                <div className="mt-2">
-                  <Photo {...p} alt={p.alt_text} sizes="(min-width: 768px) 33vw, 100vw" />
-                </div>
-              ) : null;
-            })()}
-            <div className="mt-2">
-              <MealList items={itemsFor(entries, day, m)} meal={m} />
+            <div className="p-4">
+              {(() => {
+                const p = photoFor(photos, day, m);
+                return p ? (
+                  <div>
+                    <Photo {...p} alt={p.alt_text} sizes="(min-width: 768px) 33vw, 100vw" />
+                  </div>
+                ) : null;
+              })()}
+              <div className="mt-2">
+                <MealList items={itemsFor(entries, day, m)} meal={m} />
+              </div>
             </div>
           </section>
         ))}

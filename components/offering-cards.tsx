@@ -28,6 +28,9 @@ function Enquire({ phone, name }: { phone: string | null; name: string }) {
   );
 }
 
+// Distinct colour band per plan (feedback item 3).
+const PLAN_EDGES = ['border-t-plum-700', 'border-t-sun-400', 'border-t-navy-700', 'border-t-plum-600'];
+
 /** Semester plans and other offerings, shown only after an Administrator verified and published them. */
 export function OfferingCards({
   entries,
@@ -51,8 +54,8 @@ export function OfferingCards({
         <div>
           {!compact && <h2 className="mb-3 text-xl font-bold">Semester meal plans</h2>}
           <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {plans.map((o) => (
-              <li key={o.id} className="card flex flex-col">
+            {plans.map((o, i) => (
+              <li key={o.id} className={`card flex flex-col border-t-8 ${PLAN_EDGES[i % PLAN_EDGES.length]}`}>
                 <h3 className="text-lg font-bold">{o.public_name}</h3>
                 <p className="mt-1 text-navy-700">{o.inclusions_text}</p>
                 <Price o={o} />
@@ -69,7 +72,10 @@ export function OfferingCards({
           <h2 className={compact ? 'mb-3 text-lg font-bold' : 'mb-3 text-xl font-bold'}>Also available</h2>
           <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {others.map((o) => (
-              <li key={o.id} className="rounded-2xl border border-dashed border-plum-700/40 bg-white p-5">
+              <li
+                key={o.id}
+                className="rounded-2xl border border-line border-l-8 border-l-sun-400 bg-white p-5 shadow-sm"
+              >
                 <h3 className="font-bold">{o.public_name}</h3>
                 <p className="mt-1 text-navy-700">{o.inclusions_text}</p>
                 <Price o={o} />

@@ -48,7 +48,7 @@ export function GallerySlideshow({ photos }: { photos: GalleryPhoto[] }) {
       }}
     >
       <div
-        className="relative aspect-[16/9] overflow-hidden rounded-2xl bg-plum-50"
+        className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-plum-50 sm:aspect-[16/9] lg:aspect-[21/9]"
         aria-live={manual && !playing ? 'polite' : 'off'}
       >
         {photos.map((p, i) => (

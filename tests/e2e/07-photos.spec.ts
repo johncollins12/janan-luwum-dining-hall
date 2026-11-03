@@ -147,7 +147,11 @@ test.describe('photos (A-19)', () => {
       '/',
       async () => (await page.getByRole('heading', { name: 'From our kitchen' }).count()) > 0,
     );
-    await expect(page.getByAltText('Chapati and tea at breakfast')).toBeVisible();
+    // Newest gallery photo is featured in the banner and is also in the slideshow (feedback item 3).
+    await expect(page.locator('main section').first().getByAltText('Chapati and tea at breakfast')).toBeVisible();
+    await expect(
+      page.getByRole('region', { name: 'Photos from the dining hall' }).getByAltText('Chapati and tea at breakfast'),
+    ).toBeVisible();
   });
 
   test('home page shows published gallery photos as an accessible slideshow (A-22)', async ({ page, browser }) => {
