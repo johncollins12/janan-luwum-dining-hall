@@ -1,9 +1,9 @@
 /**
- * Visual identity per bank for the payment cards (feedback item 1, decision A-26).
- * Matched on the bank name entered in the portal (case-insensitive). Colours are
- * PROVISIONAL distinct, accessible colours until the official bank colours and logos are
- * supplied; then set `color` to the brand colour and `logo` to /banks/<file>.
- * Every colour must keep white text at WCAG AA contrast (checked by the axe tests).
+ * Visual identity per bank for the payment cards (feedback item 1, decisions A-26/A-27).
+ * Matched on the bank name entered in the portal (case-insensitive). Logos supplied by the
+ * Project Owner (3 Nov 2026); colours measured from each logo. Every colour keeps white text
+ * at WCAG AA contrast: Bank of Africa's logo green (#149356, 3.93:1) is deepened to #12824c
+ * (4.85:1). Checked again by the axe tests.
  */
 export interface BankStyle {
   color: string;
@@ -12,10 +12,18 @@ export interface BankStyle {
 }
 
 const STYLES: Record<string, BankStyle> = {
-  'centenary bank': { color: '#1d4f91', initials: 'CB' },
-  'equity bank': { color: '#8a1c2b', initials: 'EB' },
-  'bank of africa': { color: '#116149', initials: 'BOA' },
-  'stanbic bank': { color: '#0b3a6e', initials: 'SB' },
+  'centenary bank': {
+    color: '#236cb5',
+    initials: 'CB',
+    logo: { src: '/banks/centenary.webp', width: 227, height: 96 },
+  },
+  'equity bank': { color: '#a32a29', initials: 'EB', logo: { src: '/banks/equity.webp', width: 147, height: 96 } },
+  'bank of africa': {
+    color: '#12824c',
+    initials: 'BOA',
+    logo: { src: '/banks/bank-of-africa.webp', width: 161, height: 96 },
+  },
+  'stanbic bank': { color: '#05239f', initials: 'SB', logo: { src: '/banks/stanbic.webp', width: 347, height: 96 } },
 };
 
 const FALLBACK: BankStyle = { color: '#24406b', initials: '' };

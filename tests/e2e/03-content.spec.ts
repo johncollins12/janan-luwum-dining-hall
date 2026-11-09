@@ -225,6 +225,12 @@ test.describe('content lifecycle through the portal', () => {
     await expect(page.getByText('3100095767')).toBeVisible();
     await expect(page.getByText('9030021267359')).toBeVisible();
     await expect(page.getByText('Stanbic Bank')).toBeVisible();
+    // Each bank card shows that bank's own logo (A-27), and the images actually load.
+    for (const file of ['centenary', 'stanbic']) {
+      const logo = page.locator(`#pay img[src="/banks/${file}.webp"]`);
+      await expect(logo).toBeVisible();
+      await expect.poll(() => logo.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(true);
+    }
     expect(await axe(page)).toEqual([]);
     // Same section on the Home page.
     await eventually(
