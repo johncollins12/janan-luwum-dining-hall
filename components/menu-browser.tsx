@@ -160,15 +160,17 @@ export function MenuBrowser({ entries, photos = [] }: { entries: MenuEntry[]; ph
         </h2>
         {(() => {
           const p = photoFor(photos, day, meal);
+          const list = <MealList items={itemsFor(entries, day, meal)} meal={meal} />;
+          // With a photo: photo and dishes side by side on wide screens, stacked on phones (A-28).
           return p ? (
-            <div className="mt-3 max-w-xl">
-              <Photo {...p} alt={p.alt_text} sizes="(min-width: 640px) 576px, 100vw" />
+            <div className="mt-3 grid items-start gap-5 md:grid-cols-2">
+              <Photo {...p} alt={p.alt_text} sizes="(min-width: 768px) 50vw, 100vw" className="aspect-[4/3]" />
+              <div>{list}</div>
             </div>
-          ) : null;
+          ) : (
+            <div className="mt-3">{list}</div>
+          );
         })()}
-        <div className="mt-3">
-          <MealList items={itemsFor(entries, day, meal)} meal={meal} />
-        </div>
       </section>
     </div>
   );
@@ -200,7 +202,7 @@ export function TodayMenu({ entries, photos = [] }: { entries: MenuEntry[]; phot
                 const p = photoFor(photos, day, m);
                 return p ? (
                   <div>
-                    <Photo {...p} alt={p.alt_text} sizes="(min-width: 768px) 33vw, 100vw" />
+                    <Photo {...p} alt={p.alt_text} sizes="(min-width: 768px) 33vw, 100vw" className="aspect-[4/3]" />
                   </div>
                 ) : null;
               })()}

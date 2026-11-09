@@ -488,7 +488,7 @@ export async function uploadMealPhoto(form: FormData) {
   if (!file.ok) back(path, 'error', file.message);
   let processed;
   try {
-    processed = await processPhoto(file.bytes);
+    processed = await processPhoto(file.bytes, { landscape: true });
   } catch {
     back(path, 'error', 'That file could not be read as a photo.');
   }

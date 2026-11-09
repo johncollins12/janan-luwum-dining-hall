@@ -8,9 +8,9 @@ test.describe.configure({ mode: 'serial' });
 
 const STORE = join(process.cwd(), 'dev/stack/.run/storage/menu-photos');
 
-/** A real JPEG with an EXIF marker that must not survive upload processing. */
+/** A real PORTRAIT JPEG with an EXIF marker that must not survive upload processing. */
 async function jpegWithExif(color: string) {
-  return sharp({ create: { width: 2400, height: 1800, channels: 3, background: color } })
+  return sharp({ create: { width: 1800, height: 2400, channels: 3, background: color } })
     .withExif({ IFD0: { Artist: 'SECRET-EXIF-MARKER', Copyright: 'SECRET-EXIF-MARKER' } })
     .jpeg({ quality: 85 })
     .toBuffer();
@@ -58,7 +58,8 @@ test.describe('photos (A-19)', () => {
       const meta = await sharp(buf).metadata();
       expect(meta.format).toBe('webp');
       expect(meta.exif).toBeUndefined();
-      expect(Math.max(meta.width ?? 0, meta.height ?? 0)).toBeLessThanOrEqual(1600);
+      // A-28: a portrait upload is stored as 4:3 landscape (1600x1200 and a 640x480 thumbnail).
+      expect([meta.width, meta.height]).toEqual(f.endsWith('-thumb.webp') ? [640, 480] : [1600, 1200]);
     }
 
     // Not public yet.

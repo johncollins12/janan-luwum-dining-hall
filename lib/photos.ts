@@ -47,19 +47,21 @@ export async function checkUpload(file: FormDataEntryValue | null): Promise<Phot
 /**
  * Re-encodes the photo: honours camera rotation, limits size for phones, and outputs WebP.
  * Re-encoding discards all embedded metadata (EXIF, including any GPS location).
+ * Meal photos are cropped to 4:3 landscape (decision A-28), keeping the most interesting
+ * region in frame (sharp's "attention" strategy) rather than a blind centre crop.
  */
-export async function processPhoto(bytes: Uint8Array): Promise<ProcessedPhoto> {
+export async function processPhoto(bytes: Uint8Array, opts: { landscape?: boolean } = {}): Promise<ProcessedPhoto> {
   const base = sharp(bytes, { failOn: 'error', limitInputPixels: 50_000_000 }).rotate();
+  const fit = (w: number, h: number) =>
+    opts.landscape
+      ? { width: w, height: Math.round((w * 3) / 4), fit: 'cover' as const, position: sharp.strategy.attention }
+      : { width: w, height: h, fit: 'inside' as const, withoutEnlargement: true };
   const { data: full, info } = await base
     .clone()
-    .resize({ width: 1600, height: 1600, fit: 'inside', withoutEnlargement: true })
+    .resize(fit(1600, 1600))
     .webp({ quality: 80 })
     .toBuffer({ resolveWithObject: true });
-  const thumb = await base
-    .clone()
-    .resize({ width: 640, height: 640, fit: 'inside', withoutEnlargement: true })
-    .webp({ quality: 75 })
-    .toBuffer();
+  const thumb = await base.clone().resize(fit(640, 640)).webp({ quality: 75 }).toBuffer();
   return { full, thumb, width: info.width, height: info.height };
 }
 

@@ -101,7 +101,7 @@ export default async function MenuAdmin({ searchParams }: { searchParams: SP }) 
                         <p className="text-xs font-semibold">Meal photo</p>
                         {p ? (
                           <div className="mt-2">
-                            <Photo {...p} alt={p.alt_text} sizes="320px" />
+                            <Photo {...p} alt={p.alt_text} sizes="320px" className="aspect-[4/3]" />
                             <p className="mt-1 text-xs text-navy-500">Alt text: {p.alt_text}</p>
                           </div>
                         ) : (
@@ -114,7 +114,8 @@ export default async function MenuAdmin({ searchParams }: { searchParams: SP }) 
                               <input type="hidden" name="day_of_week" value={day} />
                               <input type="hidden" name="meal_period" value={m} />
                               <label className="text-xs font-semibold" htmlFor={`photo-${m}`}>
-                                {p ? 'Replace photo' : 'Add a photo'} (JPEG, PNG or WebP, up to 4 MB)
+                                {p ? 'Replace photo' : 'Add a photo'} (JPEG, PNG or WebP, up to 4 MB; shown in
+                                landscape)
                               </label>
                               <input
                                 id={`photo-${m}`}
