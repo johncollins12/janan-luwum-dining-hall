@@ -12,6 +12,7 @@ export AUTH_PORT="${AUTH_PORT:-54322}"
 export REST_PORT="${REST_PORT:-54323}"
 export TURNSTILE_MOCK_PORT="${TURNSTILE_MOCK_PORT:-54324}"
 export STORAGE_MOCK_PORT="${STORAGE_MOCK_PORT:-54325}"
+export MAIL_SINK_PORT="${MAIL_SINK_PORT:-54326}"
 _SECRETS="$_STACK_DIR/.secrets"
 if [ ! -f "$_SECRETS" ]; then
   _rand() { node -e "console.log(require('crypto').randomBytes(${1:-24}).toString('hex'))"; }

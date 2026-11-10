@@ -25,6 +25,9 @@ DATABASE_URL="postgres://supabase_auth_admin:${PW_AUTH_ADMIN}@${PGTCPHOST}:${PGP
 GOTRUE_JWT_SECRET="$JWT_SECRET" GOTRUE_JWT_EXP=3600 GOTRUE_JWT_AUD=authenticated \
 GOTRUE_JWT_DEFAULT_GROUP_NAME=authenticated GOTRUE_JWT_ADMIN_ROLES=service_role \
 GOTRUE_DISABLE_SIGNUP=true GOTRUE_EXTERNAL_EMAIL_ENABLED=true GOTRUE_MAILER_AUTOCONFIRM=true \
+GOTRUE_SMTP_HOST=127.0.0.1 GOTRUE_SMTP_PORT="$MAIL_SINK_PORT" GOTRUE_SMTP_ADMIN_EMAIL=noreply@jldh.test GOTRUE_SMTP_SENDER_NAME="Janan Luwum Dining Hall" \
+GOTRUE_MAILER_URLPATHS_RECOVERY=/auth/v1/verify GOTRUE_MAILER_URLPATHS_INVITE=/auth/v1/verify GOTRUE_MAILER_URLPATHS_CONFIRMATION=/auth/v1/verify GOTRUE_MAILER_URLPATHS_EMAIL_CHANGE=/auth/v1/verify \
+GOTRUE_SMTP_MAX_FREQUENCY=1s GOTRUE_RATE_LIMIT_EMAIL_SENT=1000 GOTRUE_PASSWORD_MIN_LENGTH=12 \
 GOTRUE_EXTERNAL_PHONE_ENABLED=false GOTRUE_PASSWORD_MIN_LENGTH=12 \
 GOTRUE_RATE_LIMIT_TOKEN_REFRESH=1000 GOTRUE_RATE_LIMIT_VERIFY=1000 GOTRUE_LOG_LEVEL=warn \
   start auth "$ROOT/dev/bin/auth" serve
@@ -44,7 +47,8 @@ CONF
 start rest "$ROOT/dev/bin/postgrest" "$RUN/postgrest.conf"
 start gateway node "$ROOT/dev/stack/gateway.mjs"
 start turnstile node "$ROOT/dev/stack/turnstile-mock.mjs"
-mkdir -p "$RUN/storage"
+mkdir -p "$RUN/storage" "$RUN/mail"
+MAIL_SINK_DIR="$RUN/mail" start mail node "$ROOT/dev/stack/mail-sink.mjs"
 STORAGE_MOCK_DIR="$RUN/storage" start storage node "$ROOT/dev/stack/storage-mock.mjs"
 
 for i in $(seq 1 60); do

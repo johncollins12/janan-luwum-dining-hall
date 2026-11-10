@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { requireStaff } from '@/lib/auth';
 import { friendlyDbError } from '@/lib/errors';
+import { newPasswordSchema, passwordErrorMessage } from '@/lib/password';
 import { checkUpload, processPhoto, storePhoto } from '@/lib/photos';
 import type { Section } from '@/lib/types';
 
@@ -601,4 +602,22 @@ export async function deleteGalleryPhoto(form: FormData) {
     count ? 'notice' : 'error',
     count ? 'Draft photo deleted.' : 'Only draft photos can be deleted; archive a published photo instead.',
   );
+}
+
+/** Change own password (A-29): the current password is checked first. */
+export async function changePassword(form: FormData) {
+  const path = '/admin/account';
+  const current = String(form.get('current') ?? '');
+  const parsed = newPasswordSchema.safeParse({
+    password: String(form.get('password') ?? ''),
+    confirm: String(form.get('confirm') ?? ''),
+  });
+  if (!parsed.success) back(path, 'error', parsed.error.issues[0]?.message ?? 'Check the new password.');
+  const { db, user } = await requireStaff();
+  if (!user.email || !current) back(path, 'error', 'Enter your current password.');
+  const { error: wrong } = await db.auth.signInWithPassword({ email: user.email, password: current });
+  if (wrong) back(path, 'error', 'Your current password is not correct.');
+  const { error } = await db.auth.updateUser({ password: parsed.data.password });
+  if (error) back(path, 'error', passwordErrorMessage(error));
+  back(path, 'notice', 'Your password has been changed.');
 }

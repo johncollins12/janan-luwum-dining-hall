@@ -77,6 +77,20 @@ psql "$OWNER_DATABASE_URL" -v id=<user-uuid> -f scripts/ops/bootstrap-first-admi
 
 All later staff are invited the same way and activated by an Administrator in the portal.
 
+## 4a. Password emails (needed for "Forgot your password?", A-29)
+
+1. **Custom SMTP:** Supabase's built-in email is for testing only. It sends a few emails per
+   hour and only to members of the Supabase team. Under Authentication → Emails → SMTP
+   settings, enter an email provider's SMTP details (a free tier from a provider such as
+   Brevo or Resend is enough), with a sender like `noreply@<domain>`.
+2. **Redirect URLs:** Authentication → URL Configuration → add
+   `https://<domain>/admin/auth/confirm`.
+3. **Recovery email template** (so the link works on any device, not only the browser that
+   asked): Authentication → Emails → Templates → **Reset password**, and make the link:
+   `{{ .SiteURL }}/admin/auth/confirm?token_hash={{ .TokenHash }}&type=recovery&next=/admin/reset-password`
+4. **Minimum password length:** Authentication → Providers → Email → set to 12.
+5. **Test:** use "Forgot your password?" on the sign-in page with a staff email.
+
 ## 5. Cloudflare Turnstile
 
 Create a widget for the production domain, in managed mode. Note the **site key** (public)

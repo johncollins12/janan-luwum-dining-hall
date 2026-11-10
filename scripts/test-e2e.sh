@@ -4,6 +4,8 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"; cd "$ROOT"
 export DEV_DB=jldh_e2e E2E_PORT="${E2E_PORT:-3100}"
+# Before up.sh: Supabase Auth only redirects email links back to this site address.
+export SITE_URL="http://localhost:${E2E_PORT:-3100}"
 source dev/stack/env.sh
 bash dev/stack/pg-up.sh >/dev/null
 bash dev/stack/up.sh --fresh

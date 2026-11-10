@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import type { Metadata } from 'next';
 import { Notice } from '@/components/notice';
 import { site } from '@/content/site';
@@ -19,6 +20,9 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         <h1 className="mt-1 text-2xl font-extrabold">Staff sign-in</h1>
         <div className="mt-4 grid gap-4">
           {state === 'signed-out' && <Notice tone="success" title="You have signed out." />}
+          {state === 'link-expired' && (
+            <Notice tone="error" title="That link has expired or was already used. Please request a new one." />
+          )}
           {inactive ? (
             <>
               <Notice
@@ -44,8 +48,10 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           ) : (
             <LoginForm />
           )}
-          <p className="text-sm text-navy-500">
-            Forgotten your password? Ask an Administrator to send you a reset link.
+          <p className="text-sm">
+            <Link href="/admin/forgot" className="font-semibold text-plum-700">
+              Forgot your password?
+            </Link>
           </p>
         </div>
       </div>
