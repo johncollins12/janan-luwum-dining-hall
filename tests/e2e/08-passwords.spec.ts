@@ -84,6 +84,14 @@ test.describe('passwords (A-29)', () => {
 
     expect(await trySignIn(page, me.email, me.password)).toBe(false);
     expect(await trySignIn(page, me.email, 'Editor new password 2026')).toBe(true);
+
+    // Restore the original password so later test files can still sign in as the editor.
+    await page.goto('/admin/account');
+    await form.getByLabel('Current password').fill('Editor new password 2026');
+    await form.getByLabel('New password', { exact: true }).fill(me.password);
+    await form.getByLabel('Type the new password again').fill(me.password);
+    await act(page, () => form.getByRole('button', { name: 'Change password' }).click());
+    await expect(message(page, 'Your password has been changed.')).toBeVisible();
   });
 
   test('forgot password: the same answer for unknown emails, and a working one-time link', async ({ page }) => {
@@ -126,6 +134,14 @@ test.describe('passwords (A-29)', () => {
 
     expect(await trySignIn(page, me.email, me.password)).toBe(false);
     expect(await trySignIn(page, me.email, 'Reviewer reset password 2026')).toBe(true);
+    // Restore the original password for later test files.
+    await page.goto('/admin/account');
+    const restore = page.locator('form', { has: page.getByRole('heading', { name: 'Change password' }) });
+    await restore.getByLabel('Current password').fill('Reviewer reset password 2026');
+    await restore.getByLabel('New password', { exact: true }).fill(me.password);
+    await restore.getByLabel('Type the new password again').fill(me.password);
+    await act(page, () => restore.getByRole('button', { name: 'Change password' }).click());
+    await expect(message(page, 'Your password has been changed.')).toBeVisible();
     await signOut(page);
 
     // The link works once only.

@@ -209,11 +209,17 @@ test.describe('photos (A-19)', () => {
   test('archiving removes gallery photos from the site', async ({ page }) => {
     test.setTimeout(120_000); // several archive actions plus up to 60 s for the public page to refresh
     await signIn(page, 'admin');
-    await page.goto('/admin/gallery');
-    while ((await page.getByRole('button', { name: 'Archive' }).count()) > 0) {
-      await act(page, () => page.getByRole('button', { name: 'Archive' }).first().click());
+    // Each round starts from a freshly loaded page, so a click never lands on a page that is still reloading.
+    for (let round = 0; round < 10; round++) {
+      await page.goto('/admin/gallery');
+      await page.waitForLoadState('networkidle');
+      const archive = page.getByRole('button', { name: 'Archive' });
+      if ((await archive.count()) === 0) break;
+      await act(page, () => archive.first().click());
       await expect(message(page, 'Photo archived')).toBeVisible();
     }
+    await page.goto('/admin/gallery');
+    await expect(page.getByRole('button', { name: 'Archive' })).toHaveCount(0);
     await eventually(page, '/gallery', async () => (await page.getByText('Photos will appear here soon.').count()) > 0);
   });
 
