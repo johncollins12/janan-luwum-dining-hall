@@ -26,7 +26,7 @@ async function eventually(page: Page, path: string, check: () => Promise<boolean
 
 async function addProduct(page: Page, category: string, name: string, price: string, color: string) {
   const form = page.locator('form', { has: page.getByRole('heading', { name: 'Add a product' }) });
-  await form.getByLabel('Section').selectOption(category);
+  await form.getByLabel('Section', { exact: true }).selectOption(category);
   await form.getByLabel('Product name').fill(name);
   await form.getByLabel('Price (UGX)').fill(price);
   await form.getByLabel(/^Photo/).setInputFiles(await photo(color, `${name}.jpg`));
@@ -58,7 +58,7 @@ test.describe('Snacks & Drinks products (A-30)', () => {
 
     // Validation: a duplicate name in the same section, and a missing price.
     const form = page.locator('form', { has: page.getByRole('heading', { name: 'Add a product' }) });
-    await form.getByLabel('Section').selectOption('snacks');
+    await form.getByLabel('Section', { exact: true }).selectOption('snacks');
     await form.getByLabel('Product name').fill('Samosa');
     await form.getByLabel('Price (UGX)').fill('1200');
     await form.getByLabel(/^Photo/).setInputFiles(await photo('#aa5500', 'dup.jpg'));
