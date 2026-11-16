@@ -8,6 +8,7 @@ import type {
   MealPhoto,
   MenuEntry,
   OfferingEntry,
+  ProductEntry,
   Section,
 } from '@/lib/types';
 
@@ -134,4 +135,25 @@ export async function getPublishedGallery(): Promise<GalleryPhoto[]> {
     .limit(200); // A-22: all published photos (safety cap)
   if (error) throw new Error(`gallery unavailable: ${error.code ?? error.message}`);
   return (data ?? []).map(toGalleryPhoto);
+}
+
+export function toProduct(
+  r: { image_path: string; thumb_path: string } & Omit<ProductEntry, 'url' | 'thumbUrl'>,
+): ProductEntry {
+  const { image_path, thumb_path, ...rest } = r;
+  return { ...rest, url: photoUrl(image_path), thumbUrl: photoUrl(thumb_path) };
+}
+
+/** Published Snacks & Drinks catalogue (A-30). Throws on error so the last good page is kept. */
+export async function getPublishedProducts(): Promise<Published<ProductEntry>> {
+  const v = await publishedVersion('products');
+  if (!v) return { publishedAt: null, entries: [] };
+  const { data, error } = await publicClient()
+    .from('product_entries')
+    .select('id, version_id, category, name, price_ugx, image_path, thumb_path, width, height, sort_order')
+    .eq('version_id', v.id)
+    .order('sort_order')
+    .order('name');
+  if (error) throw new Error(`products unavailable: ${error.code ?? error.message}`);
+  return { publishedAt: v.published_at, entries: (data ?? []).map(toProduct) };
 }

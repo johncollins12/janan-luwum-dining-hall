@@ -5,6 +5,7 @@ const PAGES = [
   ['/', 'Janan Luwum Dining Hall'],
   ['/menu', 'Weekly menu'],
   ['/meal-plans', 'Meal plans'],
+  ['/snacks-drinks', 'Snacks & Drinks'],
   ['/about', 'About Janan Luwum Dining Hall'],
   ['/feedback', 'Tell us what you think'],
   ['/contact', 'Contact us'],
@@ -35,6 +36,10 @@ test.describe('public site before any content is published', () => {
     await page.goto('/contact');
     await expect(page.getByText('Contact details are being confirmed.')).toBeVisible();
     await expect(page.getByText('Opening hours are being confirmed.')).toBeVisible();
+    await page.goto('/snacks-drinks');
+    await expect(
+      page.getByText('Products and prices will appear here once the dining hall publishes them.'),
+    ).toBeVisible();
     await page.goto('/privacy');
     await expect(page.getByText('Awaiting confirmation')).toBeVisible();
   });

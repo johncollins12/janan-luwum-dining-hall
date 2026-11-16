@@ -20,6 +20,7 @@ const TABLES = [
   'menu_entries',
   'menu_meal_photos',
   'gallery_photos',
+  'product_entries',
   'offering_entries',
   'contact_entries',
   'announcements',
@@ -30,7 +31,7 @@ const TABLES = [
 const ROLES = `('anon','authenticated','feedback_writer','service_role','authenticator')`;
 
 describe('C0 migrations', () => {
-  it('C0.01 all thirteen tables exist, owned by the migration role', async () => {
+  it('C0.01 all fourteen tables exist, owned by the migration role', async () => {
     const { rows } = await su.query(
       `SELECT relname, relowner::regrole::text AS owner FROM pg_class
        WHERE relnamespace = 'public'::regnamespace AND relkind = 'r' ORDER BY relname`,
@@ -107,6 +108,11 @@ describe('C1 row-level security', () => {
       'offering_entries.oe_admin_update:UPDATE:authenticated',
       'offering_entries.oe_public_read:SELECT:anon',
       'offering_entries.oe_staff_read:SELECT:authenticated',
+      'product_entries.pe_admin_delete:DELETE:authenticated',
+      'product_entries.pe_admin_insert:INSERT:authenticated',
+      'product_entries.pe_admin_update:UPDATE:authenticated',
+      'product_entries.pe_public_read:SELECT:anon',
+      'product_entries.pe_staff_read:SELECT:authenticated',
       'staff_profiles.staff_select:SELECT:authenticated',
       'staff_profiles.staff_update_name_admin:UPDATE:authenticated',
       'staff_profiles.staff_update_own_name:UPDATE:authenticated',
@@ -152,6 +158,8 @@ describe('C2 privileges', () => {
       'authenticated:menu_meal_photos:SELECT',
       'authenticated:offering_entries:DELETE',
       'authenticated:offering_entries:SELECT',
+      'authenticated:product_entries:DELETE',
+      'authenticated:product_entries:SELECT',
     ]);
   });
 
@@ -177,6 +185,8 @@ describe('C2 privileges', () => {
       'anon:menu_entries:SELECT': 'day_of_week,id,meal_period,name,note,position,source_label,version_id',
       'anon:menu_meal_photos:SELECT':
         'alt_text,day_of_week,height,id,image_path,meal_period,thumb_path,version_id,width',
+      'anon:product_entries:SELECT':
+        'category,height,id,image_path,name,price_ugx,sort_order,thumb_path,version_id,width',
       'anon:offering_entries:SELECT':
         'code,id,inclusions_text,kind,price_basis,price_ugx,public_name,show_publicly,sort_order,version_id',
       'authenticated:announcements:INSERT': 'body,ends_at,starts_at,title',
@@ -193,6 +203,9 @@ describe('C2 privileges', () => {
       'authenticated:menu_meal_photos:INSERT':
         'alt_text,day_of_week,height,image_path,meal_period,thumb_path,version_id,width',
       'authenticated:menu_meal_photos:UPDATE': 'alt_text',
+      'authenticated:product_entries:INSERT':
+        'category,height,image_path,name,price_ugx,sort_order,thumb_path,version_id,width',
+      'authenticated:product_entries:UPDATE': 'category,height,image_path,name,price_ugx,sort_order,thumb_path,width',
       'authenticated:offering_entries:INSERT':
         'code,dev_label,inclusions_text,kind,price_basis,price_ugx,public_name,show_publicly,sort_order,version_id',
       'authenticated:offering_entries:UPDATE':
@@ -319,6 +332,9 @@ describe('C3 triggers', () => {
       'public.offering_entries.a90_audit',
       'public.offering_entries.b10_meta',
       'public.offering_entries.b20_draft_only',
+      'public.product_entries.a90_audit',
+      'public.product_entries.b10_meta',
+      'public.product_entries.b20_draft_only',
       'public.staff_invariants.b10_meta',
       'public.staff_invariants.b20_guard',
       'public.staff_profiles.a20_admin_counter',

@@ -68,7 +68,7 @@ export async function processPhoto(bytes: Uint8Array, opts: { landscape?: boolea
 /** Uploads both sizes as the signed-in Administrator; Storage policy enforces the role again. */
 export async function storePhoto(
   db: SupabaseClient,
-  folder: 'meals' | 'gallery',
+  folder: 'meals' | 'gallery' | 'products',
   photo: ProcessedPhoto,
 ): Promise<{ ok: true; imagePath: string; thumbPath: string } | { ok: false }> {
   const id = randomUUID();

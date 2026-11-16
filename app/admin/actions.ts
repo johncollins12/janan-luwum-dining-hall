@@ -32,8 +32,9 @@ const SECTION_PATH: Record<Section, string> = {
   menu: '/admin/menu',
   offerings: '/admin/offerings',
   contacts: '/admin/contacts',
+  products: '/admin/products',
 };
-const sectionSchema = z.enum(['menu', 'offerings', 'contacts']);
+const sectionSchema = z.enum(['menu', 'offerings', 'contacts', 'products']);
 
 function parseOr<T>(path: string, schema: z.ZodType<T>, value: unknown): T {
   const r = schema.safeParse(value);
@@ -620,4 +621,88 @@ export async function changePassword(form: FormData) {
   const { error } = await db.auth.updateUser({ password: parsed.data.password });
   if (error) back(path, 'error', passwordErrorMessage(error));
   back(path, 'notice', 'Your password has been changed.');
+}
+
+// ---------------------------------------------------------------------------
+// Snacks & Drinks products (A-30): Administrators only, versioned with verification.
+// ---------------------------------------------------------------------------
+const productSchema = z.object({
+  category: z.enum(['snacks', 'drinks', 'ice_cream'], { message: 'Choose Snacks, Drinks or Ice cream.' }),
+  name: z.string().trim().min(2, 'Enter the product name.').max(80, 'Product names can be at most 80 characters.'),
+  price_ugx: z.coerce
+    .number({ message: 'Enter the price in UGX, for example 1500.' })
+    .int('Enter a whole number of shillings.')
+    .min(1, 'Enter the price in UGX, for example 1500.')
+    .max(1_000_000, 'Prices can be at most UGX 1,000,000.'),
+  sort_order: z.coerce.number().int().min(0).max(999),
+});
+
+function productFrom(form: FormData) {
+  return {
+    category: str(form, 'category'),
+    name: str(form, 'name'),
+    price_ugx: str(form, 'price_ugx').replace(/[\s,]/g, ''),
+    sort_order: str(form, 'sort_order') || '0',
+  };
+}
+
+/** Validates, re-encodes (4:3 landscape, metadata removed) and stores a product photo. */
+async function productPhoto(
+  path: string,
+  db: Awaited<ReturnType<typeof requireStaff>>['db'],
+  file: FormDataEntryValue | null,
+) {
+  const checked = await checkUpload(file);
+  if (!checked.ok) back(path, 'error', checked.message);
+  let processed;
+  try {
+    processed = await processPhoto(checked.bytes, { landscape: true });
+  } catch {
+    back(path, 'error', 'That file could not be read as a photo.');
+  }
+  const stored = await storePhoto(db, 'products', processed);
+  if (!stored.ok) back(path, 'error', 'The photo could not be stored. Please try again.');
+  return {
+    image_path: stored.imagePath,
+    thumb_path: stored.thumbPath,
+    width: processed.width,
+    height: processed.height,
+  };
+}
+
+export async function addProduct(form: FormData) {
+  const path = '/admin/products';
+  const version_id = parseOr(path, uuid, str(form, 'version_id'));
+  const v = parseOr(path, productSchema, productFrom(form));
+  const { db } = await requireStaff(['administrator']);
+  const photo = await productPhoto(path, db, form.get('photo'));
+  const { error } = await db.from('product_entries').insert({ ...v, ...photo, version_id });
+  if (error?.code === '23505') back(path, 'error', `There is already a product called "${v.name}" in that section.`);
+  check(path, error);
+  back(path, 'notice', 'Product added to the draft. Verify and publish to show it on the website.');
+}
+
+export async function updateProduct(form: FormData) {
+  const path = '/admin/products';
+  const id = parseOr(path, uuid, str(form, 'id'));
+  const v = parseOr(path, productSchema, productFrom(form));
+  const { db } = await requireStaff(['administrator']);
+  const file = form.get('photo');
+  const newPhoto = file instanceof File && file.size > 0 ? await productPhoto(path, db, file) : {};
+  const { error } = await db
+    .from('product_entries')
+    .update({ ...v, ...newPhoto })
+    .eq('id', id);
+  if (error?.code === '23505') back(path, 'error', `There is already a product called "${v.name}" in that section.`);
+  check(path, error);
+  back(path, 'notice', 'Product saved in the draft.');
+}
+
+export async function deleteProduct(form: FormData) {
+  const path = '/admin/products';
+  const id = parseOr(path, uuid, str(form, 'id'));
+  const { db } = await requireStaff(['administrator']);
+  const { error } = await db.from('product_entries').delete().eq('id', id);
+  check(path, error);
+  back(path, 'notice', 'Product removed from the draft.');
 }

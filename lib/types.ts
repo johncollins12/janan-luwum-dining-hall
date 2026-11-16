@@ -6,7 +6,7 @@ export const MEAL_LABEL: Record<MealPeriod, string> = { breakfast: 'Breakfast', 
 
 export type StaffRole = 'administrator' | 'content_editor' | 'feedback_reviewer';
 export type StaffStatus = 'pending' | 'active' | 'deactivated';
-export type Section = 'menu' | 'offerings' | 'contacts';
+export type Section = 'menu' | 'offerings' | 'contacts' | 'products';
 export type VersionStatus = 'draft' | 'verified' | 'published' | 'archived';
 export const ROLE_LABEL: Record<StaffRole, string> = {
   administrator: 'Administrator',
@@ -26,6 +26,28 @@ export interface MenuEntry {
 }
 
 export type OfferingKind = 'semester_plan' | 'walk_in' | 'snacks' | 'takeaway';
+export type ProductCategory = 'snacks' | 'drinks' | 'ice_cream';
+export const PRODUCT_CATEGORIES: ProductCategory[] = ['snacks', 'drinks', 'ice_cream'];
+export const PRODUCT_CATEGORY_LABEL: Record<ProductCategory, string> = {
+  snacks: 'Snacks',
+  drinks: 'Drinks',
+  ice_cream: 'Ice cream',
+};
+
+/** A Snacks & Drinks product (A-30); URLs are derived from the stored paths. */
+export interface ProductEntry {
+  id: string;
+  version_id: string;
+  category: ProductCategory;
+  name: string;
+  price_ugx: number;
+  width: number;
+  height: number;
+  sort_order: number;
+  url: string;
+  thumbUrl: string;
+}
+
 export interface OfferingEntry {
   id: string;
   version_id: string;

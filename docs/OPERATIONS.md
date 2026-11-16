@@ -30,6 +30,7 @@ that would remove the last one.
   management has decided to publish payment details (O-4).
 - **Meal photos (Administrators):** in the menu draft, each meal of each day has a photo box: choose a JPEG, PNG or WebP (up to 4 MB), describe it, **Upload photo**. It goes live with the next menu publication. Photos are resized, cropped to landscape (4:3) and their hidden location data is removed automatically; portrait photos work, but keep the food near the centre.
 - **Gallery (Administrators):** Portal → **Gallery** → upload with a description and optional caption; it stays a draft until **Publish**. **Archive** removes it from the site. Every published gallery photo also appears in the Home page slideshow (moves every 5 seconds; visitors can pause it).
+- **Snacks & Drinks (Administrators):** Portal → **Snacks & Drinks** → _Start editing_ → add each product with its section (Snacks, Drinks or Ice cream), name, price and a photo; edit or remove as needed. Confirm the prices with management, tick the box, **Verify**, then **Publish to website**. A price change later works the same way: nothing changes on the site until the new list is verified and published. _Earlier versions_ lets you restore a previous price list.
 - **Announcements:** write, set the dates (Kampala time), **Publish**, and **Archive** when no
   longer needed.
 - **Timing:** the public site shows a published change within about 30 seconds (decision

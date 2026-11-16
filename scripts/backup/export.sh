@@ -27,11 +27,12 @@ mkdir -p "$WORK/photos"
 if [ -n "${SUPABASE_URL:-}" ]; then
   psql -X -A -t -v ON_ERROR_STOP=1 "$SOURCE_DATABASE_URL" -c \
     "SELECT image_path FROM public.menu_meal_photos UNION SELECT thumb_path FROM public.menu_meal_photos
-     UNION SELECT image_path FROM public.gallery_photos UNION SELECT thumb_path FROM public.gallery_photos" \
+     UNION SELECT image_path FROM public.gallery_photos UNION SELECT thumb_path FROM public.gallery_photos
+     UNION SELECT image_path FROM public.product_entries UNION SELECT thumb_path FROM public.product_entries" \
     > "$WORK/photo-paths.txt"
   while IFS= read -r path; do
     [ -z "$path" ] && continue
-    case "$path" in meals/*|gallery/*) ;; *) echo "unexpected photo path skipped" >&2; continue ;; esac
+    case "$path" in meals/*|gallery/*|products/*) ;; *) echo "unexpected photo path skipped" >&2; continue ;; esac
     mkdir -p "$WORK/photos/$(dirname "$path")"
     curl -fsS --retry 3 -o "$WORK/photos/$path" "$SUPABASE_URL/storage/v1/object/public/menu-photos/$path"
   done < "$WORK/photo-paths.txt"

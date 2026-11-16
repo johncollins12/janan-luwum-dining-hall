@@ -32,7 +32,7 @@ client or its authorised organisation (decision C-06). The developer is invited 
 
 ## 3. Apply the database migrations ⚠️
 
-Apply the files in `supabase/migrations/` in filename order (six as of migration 6), as the project's owner
+Apply the files in `supabase/migrations/` in filename order (eight as of migration 8; run migration 7 on its own before migration 8), as the project's owner
 role (`postgres`), using the direct connection string (not the pooler):
 
 ```bash

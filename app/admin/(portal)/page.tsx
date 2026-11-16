@@ -43,6 +43,7 @@ export default async function Dashboard({ searchParams }: { searchParams: SP }) 
     { key: 'menu', label: 'Weekly menu', href: '/admin/menu', show: can.editMenu(r) },
     { key: 'offerings', label: 'Meal plans and prices', href: '/admin/offerings', show: can.manageSensitive(r) },
     { key: 'contacts', label: 'Contacts and hours', href: '/admin/contacts', show: can.manageSensitive(r) },
+    { key: 'products', label: 'Snacks & Drinks', href: '/admin/products', show: can.manageSensitive(r) },
   ] as const;
 
   return (
