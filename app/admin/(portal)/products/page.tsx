@@ -1,3 +1,4 @@
+import { PhotoField } from '@/components/photo-field';
 import { Flash, PageTitle, type SP } from '@/components/admin-ui';
 import { Photo } from '@/components/photo';
 import { VersionsPanel } from '@/components/versions-panel';
@@ -76,16 +77,9 @@ function ProductFields({ p }: { p?: ProductEntry }) {
       </div>
       <div className="sm:col-span-2">
         <label className="field-label" htmlFor={`photo-${k}`}>
-          {p ? 'Replace photo (optional)' : 'Photo'} (JPEG, PNG or WebP, up to 4 MB; shown in landscape)
+          {p ? 'Replace photo (optional)' : 'Photo'} (JPEG, PNG or WebP; shown in landscape)
         </label>
-        <input
-          id={`photo-${k}`}
-          name="photo"
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          required={!p}
-          className="text-sm"
-        />
+        <PhotoField id={`photo-${k}`} required={!p} />
       </div>
     </div>
   );

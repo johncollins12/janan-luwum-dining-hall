@@ -1,3 +1,4 @@
+import { PhotoField } from '@/components/photo-field';
 import Link from 'next/link';
 import { Flash, PageTitle, type SP } from '@/components/admin-ui';
 import { VersionsPanel } from '@/components/versions-panel';
@@ -114,17 +115,9 @@ export default async function MenuAdmin({ searchParams }: { searchParams: SP }) 
                               <input type="hidden" name="day_of_week" value={day} />
                               <input type="hidden" name="meal_period" value={m} />
                               <label className="text-xs font-semibold" htmlFor={`photo-${m}`}>
-                                {p ? 'Replace photo' : 'Add a photo'} (JPEG, PNG or WebP, up to 4 MB; shown in
-                                landscape)
+                                {p ? 'Replace photo' : 'Add a photo'} (JPEG, PNG or WebP; shown in landscape)
                               </label>
-                              <input
-                                id={`photo-${m}`}
-                                name="photo"
-                                type="file"
-                                accept="image/jpeg,image/png,image/webp"
-                                required
-                                className="text-sm"
-                              />
+                              <PhotoField id={`photo-${m}`} required />
                               <label className="text-xs font-semibold" htmlFor={`alt-${m}`}>
                                 Describe the photo (for screen readers)
                               </label>

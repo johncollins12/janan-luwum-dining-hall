@@ -1,0 +1,32 @@
+import sharp from 'sharp';
+import { expect, test } from '@playwright/test';
+import { act, message, signIn } from './helpers';
+
+/** A phone-camera-sized photo: 4000x3000 of noisy pixels, well over 5 MB as a JPEG. */
+async function phonePhoto() {
+  const w = 4000;
+  const h = 3000;
+  const raw = Buffer.alloc(w * h * 3);
+  for (let i = 0; i < raw.length; i++) raw[i] = (i * 2654435761) >>> 24;
+  return sharp(raw, { raw: { width: w, height: h, channels: 3 } })
+    .jpeg({ quality: 97 })
+    .toBuffer();
+}
+
+test.describe('large phone photos (A-31)', () => {
+  test('a gallery photo straight from a phone camera uploads without crashing @mobile', async ({ page }) => {
+    const big = await phonePhoto();
+    expect(big.length).toBeGreaterThan(6 * 1024 * 1024);
+    await signIn(page, 'admin');
+    await page.goto('/admin/gallery');
+    await page.locator('#photo').setInputFiles({ name: 'IMG_20261118.jpg', mimeType: 'image/jpeg', buffer: big });
+    // The browser shrinks the photo first; the form refuses to submit until it is ready.
+    await expect(page.locator('#photo-status')).toHaveText(/Photo ready \(\d+\.\d MB\)\./, { timeout: 20_000 });
+    const sent = await page.locator('#photo').evaluate((el: HTMLInputElement) => el.files?.[0]?.size ?? 0);
+    expect(sent).toBeLessThan(3 * 1024 * 1024);
+    await page.getByLabel('Describe the photo (for screen readers)').fill('Large phone photo test');
+    await act(page, () => page.getByRole('button', { name: 'Upload as draft' }).click());
+    await expect(message(page, 'Photo saved as a draft.')).toBeVisible();
+    await expect(page.getByText('Application error')).toHaveCount(0);
+  });
+});

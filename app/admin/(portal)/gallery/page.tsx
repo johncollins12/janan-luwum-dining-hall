@@ -1,3 +1,4 @@
+import { PhotoField } from '@/components/photo-field';
 import { Flash, PageTitle, StatusBadge, type SP } from '@/components/admin-ui';
 import { Photo } from '@/components/photo';
 import { requireStaff } from '@/lib/auth';
@@ -38,9 +39,9 @@ export default async function GalleryAdmin({ searchParams }: { searchParams: SP 
         <h2 className="font-bold sm:col-span-2">Add a photo</h2>
         <div className="sm:col-span-2">
           <label className="field-label" htmlFor="photo">
-            Photo (JPEG, PNG or WebP, up to 4 MB)
+            Photo (JPEG, PNG or WebP)
           </label>
-          <input id="photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" required />
+          <PhotoField id="photo" required className="" />
         </div>
         <div>
           <label className="field-label" htmlFor="alt_text">
