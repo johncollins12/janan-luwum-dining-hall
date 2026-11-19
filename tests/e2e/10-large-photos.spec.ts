@@ -30,3 +30,23 @@ test.describe('large phone photos (A-31)', () => {
     await expect(page.getByText('Application error')).toHaveCount(0);
   });
 });
+
+test.describe('large phone photos: products (A-31)', () => {
+  test('a Snacks & Drinks product with a phone-camera photo saves @mobile', async ({ page }) => {
+    test.setTimeout(120_000);
+    const big = await phonePhoto();
+    await signIn(page, 'admin');
+    await page.goto('/admin/products');
+    const start = page.getByRole('button', { name: /Start (editing|a new draft)/ });
+    if (await start.count()) await act(page, () => start.first().click());
+    const form = page.locator('form', { has: page.getByRole('heading', { name: 'Add a product' }) });
+    await form.getByLabel('Section', { exact: true }).selectOption('drinks');
+    await form.getByLabel('Product name').fill(`Phone photo product ${Date.now()}`);
+    await form.getByLabel('Price (UGX)').fill('2500');
+    await form.locator('#photo-new').setInputFiles({ name: 'IMG_PHONE.jpg', mimeType: 'image/jpeg', buffer: big });
+    await expect(page.locator('#photo-new-status')).toHaveText(/Photo ready/, { timeout: 20_000 });
+    await act(page, () => form.getByRole('button', { name: 'Add product' }).click());
+    await expect(message(page, 'Product added to the draft.')).toBeVisible();
+    await expect(page.getByText('Something went wrong')).toHaveCount(0);
+  });
+});
