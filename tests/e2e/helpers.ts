@@ -51,7 +51,11 @@ export const message = (page: Page, text: string | RegExp) => page.getByText(tex
 
 /** Clicks something that submits a Next.js server action and waits for that action's response. */
 export async function act(page: Page, click: () => Promise<void>) {
-  const done = page.waitForResponse((r) => r.request().method() === 'POST' && !!r.request().headers()['next-action']);
+  const done = page.waitForResponse(
+    (r) =>
+      r.request().method() === 'POST' &&
+      (!!r.request().headers()['next-action'] || r.url().includes('/api/admin/upload')),
+  );
   await click();
   await done;
   await page.waitForLoadState('domcontentloaded');

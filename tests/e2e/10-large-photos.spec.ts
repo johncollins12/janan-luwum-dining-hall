@@ -64,11 +64,12 @@ test.describe('lost upload replies (A-34)', () => {
     // Recreate the live failure: the request reaches the server (which saves the product),
     // then the reply is dropped before it reaches the browser ("Failed to fetch").
     let dropped = 0;
-    await page.route('**/admin/products', async (route) => {
+    await page.route('**/api/admin/upload**', async (route) => {
       const req = route.request();
-      if (req.method() === 'POST' && req.headers()['next-action'] && dropped === 0) {
+      if (req.method() === 'POST' && dropped === 0) {
         dropped++;
-        await route.fetch();
+        // route.fetch() sends from the test runner, not the browser, so add the same-site marker.
+        await route.fetch({ headers: { ...(await req.allHeaders()), 'sec-fetch-site': 'same-origin' } });
         await route.abort('connectionreset');
         return;
       }
@@ -89,11 +90,31 @@ test.describe('lost upload replies (A-34)', () => {
     });
     await form.getByRole('button', { name: 'Add product' }).click();
 
-    await expect(page.getByText('The upload finished, but the page could not confirm it.')).toBeVisible({
-      timeout: 30_000,
-    });
+    await expect(page.getByText('The upload could not be confirmed.')).toBeVisible({ timeout: 30_000 });
     expect(dropped).toBe(1);
     await expect(page.getByText('Something went wrong')).toHaveCount(0);
     await expect(page.locator(`input[name="name"][value="${name}"]`)).toHaveCount(1); // saved once, listed
+  });
+});
+
+test.describe('upload address protection (A-35)', () => {
+  test('uploads from another site, or without signing in, are refused', async ({ request, baseURL }) => {
+    const form = { kind: 'gallery' };
+    const foreign = await request.post('/api/admin/upload?kind=gallery', {
+      headers: { origin: 'https://evil.example' },
+      multipart: { alt_text: 'x' },
+    });
+    expect(foreign.status()).toBe(403);
+    const anon = await request.post(`/api/admin/upload?kind=${form.kind}`, {
+      headers: { origin: baseURL! },
+      multipart: {
+        alt_text: 'Unsigned upload',
+        photo: { name: 'x.png', mimeType: 'image/png', buffer: Buffer.from('x') },
+      },
+    });
+    const body = await anon.json();
+    expect(body.url ?? '').toMatch(/^\/admin\/login/); // not signed in: sent to sign-in, nothing saved
+    const bad = await request.post('/api/admin/upload?kind=nope', { headers: { origin: baseURL! } });
+    expect(bad.status()).toBe(400);
   });
 });
