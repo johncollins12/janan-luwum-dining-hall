@@ -1,3 +1,4 @@
+import { UploadForm } from '@/components/upload-form';
 import { PhotoField } from '@/components/photo-field';
 import { Flash, PageTitle, type SP } from '@/components/admin-ui';
 import { Photo } from '@/components/photo';
@@ -12,7 +13,7 @@ import {
   type ProductCategory,
   type ProductEntry,
 } from '@/lib/types';
-import { addProduct, deleteProduct, updateProduct } from '../../actions';
+import { deleteProduct } from '../../actions';
 
 export const metadata = { title: 'Snacks & Drinks' };
 
@@ -138,7 +139,7 @@ export default async function ProductsAdmin({ searchParams }: { searchParams: SP
                     />
                     {editable ? (
                       <>
-                        <form action={updateProduct} className="mt-3 grid gap-3">
+                        <UploadForm kind="productUpdate" returnTo="/admin/products" className="mt-3 grid gap-3">
                           <input type="hidden" name="id" value={p.id} />
                           <ProductFields p={p} />
                           <div>
@@ -146,7 +147,7 @@ export default async function ProductsAdmin({ searchParams }: { searchParams: SP
                               Save {p.name}
                             </button>
                           </div>
-                        </form>
+                        </UploadForm>
                         <form action={deleteProduct} className="mt-2">
                           <input type="hidden" name="id" value={p.id} />
                           <button className="btn-danger" type="submit">
@@ -167,7 +168,7 @@ export default async function ProductsAdmin({ searchParams }: { searchParams: SP
           );
         })}
         {editable && (
-          <form action={addProduct} className="card mt-6 grid gap-3">
+          <UploadForm kind="productAdd" returnTo="/admin/products" className="card mt-6 grid gap-3">
             <h3 className="font-bold">Add a product</h3>
             <input type="hidden" name="version_id" value={open!.id} />
             <ProductFields />
@@ -176,7 +177,7 @@ export default async function ProductsAdmin({ searchParams }: { searchParams: SP
                 Add product
               </button>
             </div>
-          </form>
+          </UploadForm>
         )}
       </section>
     </>

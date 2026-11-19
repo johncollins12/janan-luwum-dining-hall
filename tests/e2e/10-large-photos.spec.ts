@@ -50,3 +50,50 @@ test.describe('large phone photos: products (A-31)', () => {
     await expect(page.getByText('Something went wrong')).toHaveCount(0);
   });
 });
+
+test.describe('lost upload replies (A-34)', () => {
+  test('if the reply to an upload is lost after saving, the page reloads and lists the product @mobile', async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    await signIn(page, 'admin');
+    await page.goto('/admin/products');
+    const start = page.getByRole('button', { name: /Start (editing|a new draft)/ });
+    if (await start.count()) await act(page, () => start.first().click());
+
+    // Recreate the live failure: the request reaches the server (which saves the product),
+    // then the reply is dropped before it reaches the browser ("Failed to fetch").
+    let dropped = 0;
+    await page.route('**/admin/products', async (route) => {
+      const req = route.request();
+      if (req.method() === 'POST' && req.headers()['next-action'] && dropped === 0) {
+        dropped++;
+        await route.fetch();
+        await route.abort('connectionreset');
+        return;
+      }
+      await route.continue();
+    });
+
+    const name = `Lost reply product ${Date.now()}`;
+    const form = page.locator('form', { has: page.getByRole('heading', { name: 'Add a product' }) });
+    await form.getByLabel('Section', { exact: true }).selectOption('snacks');
+    await form.getByLabel('Product name').fill(name);
+    await form.getByLabel('Price (UGX)').fill('1500');
+    await form.locator('#photo-new').setInputFiles({
+      name: 'small.jpg',
+      mimeType: 'image/jpeg',
+      buffer: await sharp({ create: { width: 800, height: 600, channels: 3, background: '#c86a3a' } })
+        .jpeg()
+        .toBuffer(),
+    });
+    await form.getByRole('button', { name: 'Add product' }).click();
+
+    await expect(page.getByText('The upload finished, but the page could not confirm it.')).toBeVisible({
+      timeout: 30_000,
+    });
+    expect(dropped).toBe(1);
+    await expect(page.getByText('Something went wrong')).toHaveCount(0);
+    await expect(page.locator(`input[name="name"][value="${name}"]`)).toHaveCount(1); // saved once, listed
+  });
+});

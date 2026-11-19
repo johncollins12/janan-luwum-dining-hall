@@ -1,16 +1,11 @@
+import { UploadForm } from '@/components/upload-form';
 import { PhotoField } from '@/components/photo-field';
 import { Flash, PageTitle, StatusBadge, type SP } from '@/components/admin-ui';
 import { Photo } from '@/components/photo';
 import { requireStaff } from '@/lib/auth';
 import { toGalleryPhoto } from '@/lib/data/public';
 import type { GalleryPhoto } from '@/lib/types';
-import {
-  archiveGalleryPhoto,
-  deleteGalleryPhoto,
-  publishGalleryPhoto,
-  updateGalleryPhoto,
-  uploadGalleryPhoto,
-} from '../../actions';
+import { archiveGalleryPhoto, deleteGalleryPhoto, publishGalleryPhoto, updateGalleryPhoto } from '../../actions';
 
 export const metadata = { title: 'Gallery' };
 
@@ -35,7 +30,7 @@ export default async function GalleryAdmin({ searchParams }: { searchParams: SP 
         </p>
       </div>
 
-      <form action={uploadGalleryPhoto} className="card grid gap-3 sm:grid-cols-2">
+      <UploadForm kind="gallery" returnTo="/admin/gallery" className="card grid gap-3 sm:grid-cols-2">
         <h2 className="font-bold sm:col-span-2">Add a photo</h2>
         <div className="sm:col-span-2">
           <label className="field-label" htmlFor="photo">
@@ -74,7 +69,7 @@ export default async function GalleryAdmin({ searchParams }: { searchParams: SP 
             Upload as draft
           </button>
         </div>
-      </form>
+      </UploadForm>
 
       <ul className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {photos.map((p) => (

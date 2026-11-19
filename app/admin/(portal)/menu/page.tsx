@@ -1,3 +1,4 @@
+import { UploadForm } from '@/components/upload-form';
 import { PhotoField } from '@/components/photo-field';
 import Link from 'next/link';
 import { Flash, PageTitle, type SP } from '@/components/admin-ui';
@@ -14,14 +15,7 @@ import {
   type MealPhoto,
   type MenuEntry,
 } from '@/lib/types';
-import {
-  addMenuEntry,
-  deleteMenuEntry,
-  moveMenuEntry,
-  removeMealPhoto,
-  updateMenuEntry,
-  uploadMealPhoto,
-} from '../../actions';
+import { addMenuEntry, deleteMenuEntry, moveMenuEntry, removeMealPhoto, updateMenuEntry } from '../../actions';
 
 export const metadata = { title: 'Menu' };
 
@@ -110,7 +104,7 @@ export default async function MenuAdmin({ searchParams }: { searchParams: SP }) 
                         )}
                         {isAdmin ? (
                           <>
-                            <form action={uploadMealPhoto} className="mt-2 grid gap-2">
+                            <UploadForm kind="meal" returnTo={`/admin/menu?day=${day}`} className="mt-2 grid gap-2">
                               <input type="hidden" name="version_id" value={open.id} />
                               <input type="hidden" name="day_of_week" value={day} />
                               <input type="hidden" name="meal_period" value={m} />
@@ -133,7 +127,7 @@ export default async function MenuAdmin({ searchParams }: { searchParams: SP }) 
                               <button className="btn-secondary" type="submit">
                                 Upload photo
                               </button>
-                            </form>
+                            </UploadForm>
                             {p && (
                               <form action={removeMealPhoto} className="mt-2">
                                 <input type="hidden" name="id" value={p.id} />
