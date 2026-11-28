@@ -96,6 +96,19 @@ test.describe('Snacks & Drinks products (A-30)', () => {
       const img = sec.getByAltText(name);
       await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(true);
       await expect(img).toHaveAttribute('src', /\/menu-photos\/products\/[0-9a-f-]{36}-thumb\.webp$/);
+      const trigger = sec.getByRole('button', { name: `View photo of ${name}` });
+      await trigger.click();
+      const viewer = page.getByRole('dialog', { name: `Photo of ${name}` });
+      await expect(viewer).toBeVisible();
+      const full = viewer.getByRole('img', { name });
+      await expect(full).toHaveAttribute('src', /\/menu-photos\/products\/[0-9a-f-]{36}\.webp$/);
+      await expect.poll(() => full.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(true);
+      await viewer.getByRole('button', { name: 'Close photo' }).click();
+      await expect(viewer).not.toBeVisible();
+      await expect(trigger).toBeFocused();
+      await trigger.click();
+      await page.keyboard.press('Escape');
+      await expect(viewer).not.toBeVisible();
     }
     expect(await axe(page)).toEqual([]);
   });

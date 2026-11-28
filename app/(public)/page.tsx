@@ -7,6 +7,7 @@ import { PaymentDetails } from '@/components/payment-details';
 import { Photo } from '@/components/photo';
 import { QuickLinks, type QuickLink } from '@/components/quick-links';
 import { site } from '@/content/site';
+import { PRODUCT_CATEGORIES, PRODUCT_CATEGORY_LABEL } from '@/lib/types';
 import {
   getPublishedAnnouncements,
   getPublishedContacts,
@@ -58,6 +59,9 @@ export default async function HomePage() {
               <Link href="/meal-plans" className="btn border border-white text-white no-underline hover:bg-white/10">
                 Compare meal plans
               </Link>
+              <Link href="/snacks-drinks" className="btn border border-white text-white no-underline hover:bg-white/10">
+                Snacks Centre
+              </Link>
             </div>
           </div>
           {heroPhoto ? (
@@ -83,6 +87,17 @@ export default async function HomePage() {
       <QuickLinks links={links} />
 
       <AnnouncementList items={announcements} />
+
+      <section aria-labelledby="snacks-heading" className="container-page mt-10">
+        <h2 id="snacks-heading" className="text-2xl font-bold">Snacks Centre</h2>
+        <nav aria-label="Snacks Centre categories" className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+          {PRODUCT_CATEGORIES.map((category) => (
+            <Link key={category} href={`/snacks-drinks#${category}`} className="btn-secondary no-underline">
+              {PRODUCT_CATEGORY_LABEL[category]} <span aria-hidden="true">→</span>
+            </Link>
+          ))}
+        </nav>
+      </section>
 
       <section aria-labelledby="today-heading" className="container-page mt-10">
         <div className="flex flex-wrap items-end justify-between gap-2">
