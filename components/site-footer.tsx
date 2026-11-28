@@ -7,6 +7,7 @@ export function SiteFooter() {
       <div className="container-page grid gap-8 py-10 sm:grid-cols-3">
         <div>
           <p className="text-lg font-bold">{site.name}</p>
+          <p className="mt-1 font-semibold italic text-sun-300">{site.slogan}</p>
           <p className="mt-1 text-sm text-white/80">{site.locationText}</p>
         </div>
         <div className="text-sm text-white/80">

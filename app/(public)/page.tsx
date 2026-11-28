@@ -50,6 +50,7 @@ export default async function HomePage() {
           <div>
             <p className="text-sm font-semibold tracking-wide text-sun-300 uppercase">{site.university}</p>
             <h1 className="mt-2 text-4xl leading-tight font-extrabold sm:text-5xl">{site.name}</h1>
+            <p className="mt-3 text-2xl font-semibold italic text-sun-300">{site.slogan}</p>
             <p className="mt-4 max-w-xl text-lg text-white/90">
               Breakfast, lunch and dinner for {site.servesSentence}.
             </p>

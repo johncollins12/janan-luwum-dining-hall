@@ -8,6 +8,7 @@
  */
 export const site = {
   name: 'Janani Luwum Dining Hall', // C-01
+  slogan: 'Taste of home food', // Project owner supplied slogan
   // C-09 / O-1: organisational context shown in words only; no university marks until permission is given.
   university: 'Uganda Christian University', // SRC-F
   // UCU crest supplied by the Project Owner (A-24). UCU's permission to use it must be

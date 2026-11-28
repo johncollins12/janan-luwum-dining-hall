@@ -15,6 +15,7 @@ export default function AboutPage() {
   return (
     <div className="container-page py-10">
       <h1 className="text-3xl font-extrabold">About {site.name}</h1>
+      <p className="mt-2 text-xl font-semibold italic text-plum-800">{site.slogan}</p>
       <p className="mt-4 max-w-3xl text-lg">
         {site.name} is the main dining hall at {site.university}. This website is owned by {site.name}.
       </p>

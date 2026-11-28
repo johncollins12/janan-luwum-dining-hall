@@ -23,6 +23,16 @@ test.describe('public site before any content is published', () => {
     });
   }
 
+  test('official slogan appears on the homepage, about page and public footer @mobile', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('main').getByText('Taste of home food', { exact: true })).toBeVisible();
+    await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /Taste of home food/);
+    await page.goto('/about');
+    await expect(page.locator('main').getByText('Taste of home food', { exact: true })).toBeVisible();
+    await page.goto('/menu');
+    await expect(page.locator('footer').getByText('Taste of home food', { exact: true })).toBeVisible();
+  });
+
   test('unpublished content shows honest empty states, never placeholder prices', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByText('The weekly menu will appear here once the dining hall publishes it.')).toBeVisible();

@@ -1,10 +1,11 @@
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
+import { site } from '@/content/site';
 
 export const metadata: Metadata = {
   title: { default: 'Janani Luwum Dining Hall', template: '%s · Janani Luwum Dining Hall' },
   description:
-    'Breakfast, lunch and dinner at Janani Luwum Dining Hall, Uganda Christian University: weekly menu, semester meal plans and walk-in meals.',
+    `${site.slogan}. Breakfast, lunch and dinner at ${site.name}, Uganda Christian University: weekly menu, semester meal plans and walk-in meals.`,
 };
 
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#7a1f5c' };
