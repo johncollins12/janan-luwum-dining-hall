@@ -189,14 +189,14 @@ test.describe('content lifecycle through the portal', () => {
     await page.goto('/admin/contacts');
     await act(page, () => page.getByRole('button', { name: 'Start editing (copy of live version)' }).click());
     for (const [bank, number] of [
-      ['Centenary Bank', '3100095767'],
-      ['Stanbic Bank', '9030021267359'],
+      ['Centenary Bank', '0000000001'],
+      ['Stanbic Bank', '0000000002'],
     ] as const) {
       const add = page.locator('form', { has: page.getByRole('heading', { name: 'Add a contact detail' }) });
       await add.getByLabel('Type').selectOption('bank_account');
       await add.getByLabel('Label').fill('Bank account');
       await add.getByLabel('Value').fill(number);
-      await add.getByLabel('Account name (bank only)').fill('Pearlek Classic Hotels & Travel Courts Limited');
+      await add.getByLabel('Account name (bank only)').fill('Example Test Account');
       await add.getByLabel('Bank name (bank only)').fill(bank);
       await add.getByLabel('Show on website').check();
       await act(page, () => add.getByRole('button', { name: 'Add' }).click());
@@ -205,7 +205,7 @@ test.describe('content lifecycle through the portal', () => {
     // Draft only: nothing about payments is public yet.
     await page.goto('/meal-plans');
     await expect(page.getByRole('heading', { name: 'How to make payments' })).toHaveCount(0);
-    await expect(page.locator('body')).not.toContainText('9030021267359');
+    await expect(page.locator('body')).not.toContainText('0000000002');
 
     await page.goto('/admin/contacts');
     await page.getByLabel('I have checked every detail with management').check();
@@ -219,11 +219,11 @@ test.describe('content lifecycle through the portal', () => {
       async () => (await page.getByRole('heading', { name: 'How to make payments' }).count()) > 0,
     );
     await expect(
-      page.getByText('Please make all meal payments in the name of Pearlek Classic Hotels & Travel Courts Limited.'),
+      page.getByText('Please make all meal payments in the name of Example Test Account.'),
     ).toBeVisible();
     await expect(page.getByText('Ensure to include bank charges in all payments.')).toBeVisible();
-    await expect(page.getByText('3100095767')).toBeVisible();
-    await expect(page.getByText('9030021267359')).toBeVisible();
+    await expect(page.getByText('0000000001')).toBeVisible();
+    await expect(page.getByText('0000000002')).toBeVisible();
     await expect(page.getByText('Stanbic Bank')).toBeVisible();
     // Each bank card shows that bank's own logo (A-27), and the images actually load.
     for (const file of ['centenary', 'stanbic']) {
@@ -239,11 +239,11 @@ test.describe('content lifecycle through the portal', () => {
       async () => (await page.getByRole('heading', { name: 'How to make payments' }).count()) > 0,
     );
     await expect(page.getByText('Ensure to include bank charges in all payments.')).toBeVisible();
-    await expect(page.getByText('9030021267359')).toBeVisible();
+    await expect(page.getByText('0000000002')).toBeVisible();
     expect(await axe(page)).toEqual([]);
     // Bank details are not listed on the Contact page.
     await page.goto('/contact');
-    await expect(page.locator('body')).not.toContainText('9030021267359');
+    await expect(page.locator('body')).not.toContainText('0000000002');
   });
 
   test('editor publishes an announcement and it appears on the home page; archiving removes it', async ({ page }) => {

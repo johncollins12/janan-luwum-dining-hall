@@ -1,4 +1,4 @@
-# Handover report — Janan Luwum Dining Hall website
+# Handover report — Janani Luwum Dining Hall website
 
 Version 1.0.0-rc.1 · 30 October 2026 · prepared by Claude (Software Engineer)
 

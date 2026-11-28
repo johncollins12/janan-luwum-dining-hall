@@ -16,8 +16,7 @@ export default function AboutPage() {
     <div className="container-page py-10">
       <h1 className="text-3xl font-extrabold">About {site.name}</h1>
       <p className="mt-4 max-w-3xl text-lg">
-        {site.name} is the main dining hall at {site.university}. Catering is provided by {site.provider}, the official
-        catering service provider for the university’s main campus.
+        {site.name} is the main dining hall at {site.university}. This website is owned by {site.name}.
       </p>
 
       <section aria-labelledby="who" className="mt-8">

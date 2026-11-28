@@ -7,14 +7,12 @@
  * Items marked pendingApproval await dining hall management (see the decision log).
  */
 export const site = {
-  name: 'Janan Luwum Dining Hall', // C-01
+  name: 'Janani Luwum Dining Hall', // C-01
   // C-09 / O-1: organisational context shown in words only; no university marks until permission is given.
   university: 'Uganda Christian University', // SRC-F
   // UCU crest supplied by the Project Owner (A-24). UCU's permission to use it must be
   // confirmed before the production launch (O-1).
   crest: { src: '/brand/ucu-crest.webp', width: 91, height: 96 },
-  provider: 'Pearlek Classic Hotels & Travel Courts Limited', // SRC-F
-  providerTagline: 'The Cradle of Hospitality', // SRC-F
   locationText: 'University Main Dining Hall, Uganda Christian University main campus', // SRC-F
   servesGroups: ['Resident students', 'Non-resident students', 'University staff', 'Visitors and guests'], // SRC-D
   servesSentence: 'resident and non-resident students, university staff, visitors and guests', // SRC-D, as prose

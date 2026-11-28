@@ -13,7 +13,7 @@ for (const p of pages) {
   const r = await fetch(base + p, { redirect: 'manual' });
   const html = await r.text();
   check(`GET ${p} is 200`, r.status === 200, String(r.status));
-  check(`${p} names the dining hall`, html.includes('Janan Luwum Dining Hall'));
+  check(`${p} names the dining hall`, html.includes('Janani Luwum Dining Hall'));
   // No API keys or JWTs in delivered HTML (the app never sends Supabase keys to browsers).
   check(
     `${p} contains no JWT or secret key`,

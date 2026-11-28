@@ -10,8 +10,7 @@ export function SiteFooter() {
           <p className="mt-1 text-sm text-white/80">{site.locationText}</p>
         </div>
         <div className="text-sm text-white/80">
-          <p>Catering by {site.provider}</p>
-          <p className="mt-1 italic">“{site.providerTagline}”</p>
+          <p>Official website of {site.name}</p>
         </div>
         <nav aria-label="Footer">
           <ul className="grid gap-2 text-sm">

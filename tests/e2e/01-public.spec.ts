@@ -2,11 +2,11 @@ import { expect, test } from '@playwright/test';
 import { axe } from './helpers';
 
 const PAGES = [
-  ['/', 'Janan Luwum Dining Hall'],
+  ['/', 'Janani Luwum Dining Hall'],
   ['/menu', 'Weekly menu'],
   ['/meal-plans', 'Meal plans'],
   ['/snacks-drinks', 'Snacks & Drinks'],
-  ['/about', 'About Janan Luwum Dining Hall'],
+  ['/about', 'About Janani Luwum Dining Hall'],
   ['/feedback', 'Tell us what you think'],
   ['/contact', 'Contact us'],
   ['/privacy', 'Privacy notice'],

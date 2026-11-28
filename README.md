@@ -1,7 +1,7 @@
-# Janan Luwum Dining Hall — website and staff portal
+# Janani Luwum Dining Hall — website and staff portal
 
-Public website and staff portal for **Janan Luwum Dining Hall**, the main dining hall at
-Uganda Christian University (catering by Pearlek Classic Hotels & Travel Courts Limited).
+Public website and staff portal for **Janani Luwum Dining Hall**, the main dining hall at
+Uganda Christian University. The website is owned by Janani Luwum Dining Hall.
 
 - **Public site:** Home, weekly Menu, Meal Plans, About, Feedback, Contact, Privacy notice.
 - **Staff portal (`/admin`):** sign-in, dashboard and reports, menu editor with preview,

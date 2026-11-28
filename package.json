@@ -2,7 +2,7 @@
   "name": "janan-luwum-dining-hall",
   "version": "1.0.0-rc.1",
   "private": true,
-  "description": "Janan Luwum Dining Hall website and staff portal (Uganda Christian University)",
+  "description": "Janani Luwum Dining Hall website and staff portal (Uganda Christian University)",
   "engines": {
     "node": ">=22 <23",
     "npm": ">=11.21.0"

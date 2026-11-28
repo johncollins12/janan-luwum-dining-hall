@@ -129,7 +129,7 @@ SELECT v.id, x.* FROM v, (VALUES
   ('PLAN-B1', 'semester_plan', 'Mixed Plan (flyer) / Breakfast and One Major meal (document)', NULL, 800000, 'per_semester', 'Breakfast and one major meal (either lunch or dinner)', false, 3),
   ('PLAN-1', 'semester_plan', 'Single Meal Option (flyer) / Single meal (document)', NULL, 600000, 'per_semester', 'Either lunch or dinner', false, 4),
   ('WALK-IN', 'walk_in', 'Walk in (document)', NULL, 5000, 'per_meal', 'Pay per meal', false, 5),
-  ('SNACKS', 'snacks', 'Snacks and drinks (flyer and document)', NULL, NULL, NULL, 'Snacks and refreshments as per the day’s menu, at the Janan Luwum Snack Center', false, 6),
+  ('SNACKS', 'snacks', 'Snacks and drinks (flyer and document)', NULL, NULL, NULL, 'Snacks and refreshments as per the day’s menu, at the Janani Luwum Snack Center', false, 6),
   ('TAKEAWAY', 'takeaway', 'Take-away (flyer)', NULL, NULL, NULL, 'Take-away available', false, 7)
 ) AS x(code, kind, dev_label, public_name, price_ugx, price_basis, inclusions_text, show_publicly, sort_order);
 
