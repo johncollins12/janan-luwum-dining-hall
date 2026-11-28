@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { formatUgx } from '@/lib/format';
+import { formatUgx, whatsappHref } from '@/lib/format';
 import type { OfferingEntry } from '@/lib/types';
 
 function Price({ o }: { o: OfferingEntry }) {
@@ -35,12 +35,15 @@ const PLAN_EDGES = ['border-t-plum-700', 'border-t-sun-400', 'border-t-navy-700'
 export function OfferingCards({
   entries,
   phone,
+  whatsapp,
   compact = false,
 }: {
   entries: OfferingEntry[];
   phone: string | null;
+  whatsapp?: string | null;
   compact?: boolean;
 }) {
+  const chat = whatsappHref(whatsapp);
   const plans = entries.filter((o) => o.kind === 'semester_plan');
   const others = entries.filter((o) => o.kind !== 'semester_plan');
   if (entries.length === 0) {
@@ -59,8 +62,17 @@ export function OfferingCards({
                 <h3 className="text-lg font-bold">{o.public_name}</h3>
                 <p className="mt-1 text-navy-700">{o.inclusions_text}</p>
                 <Price o={o} />
-                <div className="mt-auto">
+                <div className="mt-auto flex flex-wrap items-center gap-x-2">
                   <Enquire phone={phone} name={o.public_name ?? 'this plan'} />
+                  {chat && (
+                    <a
+                      className="btn-secondary mt-4 border-green-700 bg-green-700 text-white hover:bg-green-800 hover:text-white no-underline"
+                      href={chat}
+                      aria-label={`Enquire about ${o.public_name ?? 'this plan'} on WhatsApp`}
+                    >
+                      WhatsApp
+                    </a>
+                  )}
                 </div>
               </li>
             ))}

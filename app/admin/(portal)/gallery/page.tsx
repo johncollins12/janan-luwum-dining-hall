@@ -34,7 +34,7 @@ export default async function GalleryAdmin({ searchParams }: { searchParams: SP 
         <h2 className="font-bold sm:col-span-2">Add a photo</h2>
         <div className="sm:col-span-2">
           <label className="field-label" htmlFor="photo">
-            Photo (JPEG, PNG or WebP)
+            Photo (common image formats)
           </label>
           <PhotoField id="photo" required className="" />
         </div>

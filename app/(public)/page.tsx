@@ -28,6 +28,7 @@ export default async function HomePage() {
     getPublishedGallery(),
   ]);
   const phone = contacts.entries.find((c) => c.kind === 'phone');
+  const whatsapp = contacts.entries.find((c) => c.kind === 'whatsapp')?.value ?? null;
   const banks = contacts.entries.filter((c) => c.kind === 'bank_account');
   const heroPhoto = gallery[0];
 
@@ -131,6 +132,7 @@ export default async function HomePage() {
             <OfferingCards
               entries={offerings.entries.filter((o) => o.kind === 'semester_plan' || o.kind === 'walk_in')}
               phone={phone?.value ?? null}
+              whatsapp={whatsapp}
               compact
             />
           </div>

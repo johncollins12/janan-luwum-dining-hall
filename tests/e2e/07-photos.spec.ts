@@ -82,7 +82,7 @@ test.describe('photos (A-19)', () => {
         .getByRole('button', { name: 'Upload photo' })
         .click(),
     );
-    await expect(message(page, 'Only JPEG, PNG or WebP photos can be uploaded.')).toBeVisible();
+    await expect(message(page, 'That file could not be read as a supported photo.')).toBeVisible();
   });
 
   test('content editors can see meal photos but not change them, and cannot open the gallery admin', async ({

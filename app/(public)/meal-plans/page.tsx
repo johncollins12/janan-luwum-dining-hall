@@ -13,6 +13,7 @@ export default async function MealPlansPage() {
   const [offerings, contacts] = await Promise.all([getPublishedOfferings(), getPublishedContacts()]);
   const phone = contacts.entries.find((c) => c.kind === 'phone')?.value ?? null;
   // Shown only when an Administrator has verified and published them (C-05, O-4).
+  const whatsapp = contacts.entries.find((c) => c.kind === 'whatsapp')?.value ?? null;
   const banks = contacts.entries.filter((c) => c.kind === 'bank_account');
   return (
     <div className="container-page py-10">
@@ -21,7 +22,7 @@ export default async function MealPlansPage() {
         <p className="mt-1 text-sm text-navy-500">Prices confirmed {formatDateTime(offerings.publishedAt)}</p>
       )}
       <div className="mt-6">
-        <OfferingCards entries={offerings.entries} phone={phone} />
+        <OfferingCards entries={offerings.entries} phone={phone} whatsapp={whatsapp} />
       </div>
       <PaymentDetails banks={banks} className="mt-8" />
       <p className="mt-8 text-navy-700">For enrolment details, contact the dining hall.</p>

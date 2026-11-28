@@ -12,20 +12,6 @@ export function photoUrl(path: string): string {
   return `${serverEnv().SUPABASE_URL}/storage/v1/object/public/${PHOTO_BUCKET}/${path}`;
 }
 
-/** Detects the real file type from its first bytes; the name and declared type are not trusted. */
-export function sniffImageType(bytes: Uint8Array): 'jpeg' | 'png' | 'webp' | null {
-  if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return 'jpeg';
-  if (bytes.length >= 8 && [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a].every((b, i) => bytes[i] === b))
-    return 'png';
-  if (
-    bytes.length >= 12 &&
-    String.fromCharCode(...bytes.slice(0, 4)) === 'RIFF' &&
-    String.fromCharCode(...bytes.slice(8, 12)) === 'WEBP'
-  )
-    return 'webp';
-  return null;
-}
-
 export interface ProcessedPhoto {
   full: Buffer;
   thumb: Buffer;
@@ -40,7 +26,15 @@ export async function checkUpload(file: FormDataEntryValue | null): Promise<Phot
   if (file.size > MAX_UPLOAD_BYTES)
     return { ok: false, message: 'That photo is larger than 4 MB. Please use a smaller one.' };
   const bytes = new Uint8Array(await file.arrayBuffer());
-  if (!sniffImageType(bytes)) return { ok: false, message: 'Only JPEG, PNG or WebP photos can be uploaded.' };
+  // Inspect decoded format, never the filename or claimed MIME type. Exclude vector/document loaders.
+  try {
+    const meta = await sharp(bytes, { failOn: 'error', limitInputPixels: 50_000_000 }).metadata();
+    if (!meta.format || !['jpeg', 'png', 'webp', 'gif', 'tiff', 'heif', 'avif', 'jp2', 'jxl'].includes(meta.format)) {
+      return { ok: false, message: 'That file could not be read as a supported photo.' };
+    }
+  } catch {
+    return { ok: false, message: 'That file could not be read as a supported photo.' };
+  }
   return { ok: true, bytes };
 }
 

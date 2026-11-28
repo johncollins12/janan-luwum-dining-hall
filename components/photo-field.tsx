@@ -24,8 +24,8 @@ async function shrink(file: File): Promise<File | null> {
     ] as const) {
       const scale = Math.min(1, side / Math.max(bitmap.width, bitmap.height));
       const canvas = document.createElement('canvas');
-      canvas.width = Math.round(bitmap.width * scale);
-      canvas.height = Math.round(bitmap.height * scale);
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
       const ctx = canvas.getContext('2d');
       if (!ctx) return null;
       ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
@@ -64,10 +64,11 @@ export function PhotoField({
     const input = ref.current;
     const file = input?.files?.[0];
     if (!input || !file) {
+      input?.setCustomValidity('');
       setStatus(null);
       return;
     }
-    const small = file.size <= 1.5 * 1024 * 1024 && file.type !== 'image/heic';
+    const small = file.size <= 1.5 * 1024 * 1024 && ['image/jpeg', 'image/png', 'image/webp'].includes(file.type);
     if (small) {
       input.setCustomValidity('');
       setStatus(null);
@@ -75,7 +76,7 @@ export function PhotoField({
     }
     input.setCustomValidity('The photo is still being prepared. Please wait a moment.');
     setStatus({ tone: 'info', text: 'Preparing photo…' });
-    const shrunk = await shrink(file);
+    const shrunk = await shrink(file).catch(() => null);
     if (input.files?.[0] !== file) return; // the person chose another file meanwhile
     if (shrunk) {
       const dt = new DataTransfer();
@@ -84,8 +85,8 @@ export function PhotoField({
       input.setCustomValidity('');
       setStatus({ tone: 'info', text: `Photo ready (${(shrunk.size / 1024 / 1024).toFixed(1)} MB).` });
     } else if (file.size > SERVER_MAX_BYTES) {
-      input.setCustomValidity('This photo could not be prepared. Please choose a JPEG or PNG photo.');
-      setStatus({ tone: 'error', text: 'This photo could not be prepared. Please choose a JPEG or PNG photo.' });
+      input.setCustomValidity('This photo could not be prepared. Try exporting it as JPEG or PNG.');
+      setStatus({ tone: 'error', text: 'This photo could not be prepared. Try exporting it as JPEG or PNG.' });
       input.reportValidity();
     } else {
       input.setCustomValidity('');
@@ -100,7 +101,7 @@ export function PhotoField({
         id={id}
         name={name}
         type="file"
-        accept="image/jpeg,image/png,image/webp"
+        accept="image/*,.heic,.heif,.avif,.tif,.tiff,.bmp,.gif,.ico"
         required={required}
         className={className}
         onChange={onChange}

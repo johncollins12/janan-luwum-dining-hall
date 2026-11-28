@@ -109,7 +109,7 @@ export default async function MenuAdmin({ searchParams }: { searchParams: SP }) 
                               <input type="hidden" name="day_of_week" value={day} />
                               <input type="hidden" name="meal_period" value={m} />
                               <label className="text-xs font-semibold" htmlFor={`photo-${m}`}>
-                                {p ? 'Replace photo' : 'Add a photo'} (JPEG, PNG or WebP; shown in landscape)
+                                {p ? 'Replace photo' : 'Add a photo'} (common image formats; shown in landscape)
                               </label>
                               <PhotoField id={`photo-${m}`} required />
                               <label className="text-xs font-semibold" htmlFor={`alt-${m}`}>

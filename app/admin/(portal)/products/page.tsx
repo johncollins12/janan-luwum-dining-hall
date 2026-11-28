@@ -78,7 +78,7 @@ function ProductFields({ p }: { p?: ProductEntry }) {
       </div>
       <div className="sm:col-span-2">
         <label className="field-label" htmlFor={`photo-${k}`}>
-          {p ? 'Replace photo (optional)' : 'Photo'} (JPEG, PNG or WebP; shown in landscape)
+          {p ? 'Replace photo (optional)' : 'Photo'} (common image formats; shown in landscape)
         </label>
         <PhotoField id={`photo-${k}`} required={!p} />
       </div>
