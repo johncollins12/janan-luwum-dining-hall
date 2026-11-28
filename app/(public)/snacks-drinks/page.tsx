@@ -14,6 +14,7 @@ const ACCENT: Record<ProductCategory, { band: string; chip: string }> = {
   snacks: { band: 'border-sun-400', chip: 'bg-sun-400 text-navy-900' },
   drinks: { band: 'border-navy-700', chip: 'bg-navy-700 text-white' },
   ice_cream: { band: 'border-plum-700', chip: 'bg-plum-700 text-white' },
+  fast_foods: { band: 'border-plum-700', chip: 'bg-plum-700 text-white' },
 };
 
 export default async function SnacksDrinksPage() {
@@ -43,6 +44,7 @@ export default async function SnacksDrinksPage() {
             <h2 id={`${c}-heading`} className={`border-l-8 pl-3 text-2xl font-bold ${ACCENT[c].band}`}>
               {PRODUCT_CATEGORY_LABEL[c]}
             </h2>
+            {c === 'fast_foods' && <p className="mt-2 text-navy-700">Prepared on order at the dining hall.</p>}
             {list.length ? (
               <ul className="mt-4 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
                 {list.map((p) => (

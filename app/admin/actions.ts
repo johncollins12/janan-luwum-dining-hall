@@ -627,7 +627,9 @@ export async function changePassword(form: FormData) {
 // Snacks & Drinks products (A-30): Administrators only, versioned with verification.
 // ---------------------------------------------------------------------------
 const productSchema = z.object({
-  category: z.enum(['snacks', 'drinks', 'ice_cream'], { message: 'Choose Snacks, Drinks or Ice cream.' }),
+  category: z.enum(['snacks', 'drinks', 'ice_cream', 'fast_foods'], {
+    message: 'Choose Snacks, Drinks, Ice cream or Fast Foods (On Order).',
+  }),
   name: z.string().trim().min(2, 'Enter the product name.').max(80, 'Product names can be at most 80 characters.'),
   price_ugx: z.coerce
     .number({ message: 'Enter the price in UGX, for example 1500.' })

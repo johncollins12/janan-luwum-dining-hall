@@ -54,6 +54,7 @@ test.describe('Snacks & Drinks products (A-30)', () => {
     await addProduct(page, 'snacks', 'Samosa', '1,000', '#c8903a');
     await addProduct(page, 'drinks', 'Mineral water 500ml', '1500', '#3a7ac8');
     await addProduct(page, 'ice_cream', 'Vanilla cone', '3000', '#f1e3c4');
+    await addProduct(page, 'fast_foods', 'Chicken and chips', '10000', '#c8903a');
     expect(await axe(page)).toEqual([]);
 
     // Validation: a duplicate name in the same section, and a missing price.
@@ -89,6 +90,7 @@ test.describe('Snacks & Drinks products (A-30)', () => {
       ['Snacks', 'Samosa', 'UGX 1,200'],
       ['Drinks', 'Mineral water 500ml', 'UGX 1,500'],
       ['Ice cream', 'Vanilla cone', 'UGX 3,000'],
+      ['Fast Foods (On Order)', 'Chicken and chips', 'UGX 10,000'],
     ] as const) {
       const sec = page.getByRole('region', { name: section });
       await expect(sec.getByRole('heading', { name })).toBeVisible();

@@ -54,15 +54,15 @@ test.describe('public site before any content is published', () => {
   });
 
   test('homepage shortcuts reach every product category even before publication @mobile', async ({ page }) => {
-    for (const [label, category] of [['Snacks', 'snacks'], ['Drinks', 'drinks'], ['Ice cream', 'ice_cream']]) {
+    for (const [label, category] of [['Snacks', 'snacks'], ['Drinks', 'drinks'], ['Ice cream', 'ice_cream'], ['Fast Foods (On Order)', 'fast_foods']]) {
       await page.goto('/');
       await page.getByRole('navigation', { name: 'Snacks Centre categories' }).getByRole('link', { name: label }).click();
       await expect(page).toHaveURL(new RegExp(`/snacks-drinks#${category}$`));
       await expect(page.getByRole('region', { name: label, exact: true })).toBeVisible();
     }
     await page.goto('/');
-    await page.getByRole('link', { name: 'Snacks Centre', exact: true }).click();
-    await expect(page).toHaveURL(/\/snacks-drinks$/);
+    await page.getByRole('link', { name: 'FAST FOODS (ON ORDER)', exact: true }).first().click();
+    await expect(page).toHaveURL(/\/snacks-drinks#fast_foods$/);
   });
 
   test('security headers are sent and no secret reaches the browser', async ({ page, request }) => {

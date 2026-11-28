@@ -43,6 +43,7 @@ describe('PR products', () => {
     await addProduct(admin, v1);
     await addProduct(admin, v1, { name: 'Vanilla cone', category: 'ice_cream', price: 3000 });
     await addProduct(admin, v1, { name: 'Samosa', category: 'snacks', price: 1000 });
+    await addProduct(admin, v1, { name: 'Chicken and chips', category: 'fast_foods', price: 10000 });
   });
 
   it('PR2 validation: price, name, duplicate names, app-generated image paths', async () => {
@@ -88,6 +89,7 @@ describe('PR products', () => {
     await admin.query('SELECT public.publish_version($1)', [v1]);
     const { rows } = await anon.query('SELECT category, name, price_ugx FROM public.product_entries ORDER BY name');
     expect(rows).toEqual([
+      { category: 'fast_foods', name: 'Chicken and chips', price_ugx: 10000 },
       { category: 'drinks', name: 'Mineral water 500ml', price_ugx: 1500 },
       { category: 'snacks', name: 'Samosa', price_ugx: 1000 },
       { category: 'ice_cream', name: 'Vanilla cone', price_ugx: 3000 },
@@ -100,7 +102,7 @@ describe('PR products', () => {
       'SELECT count(*)::int n FROM public.product_entries WHERE version_id = $1',
       [v2],
     );
-    expect(copied[0].n).toBe(3); // new draft starts as a copy of the live catalogue
+    expect(copied[0].n).toBe(4); // new draft starts as a copy of the live catalogue
     await admin.query(
       `UPDATE public.product_entries SET price_ugx = 2000 WHERE version_id = $1 AND name = 'Mineral water 500ml'`,
       [v2],

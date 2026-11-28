@@ -59,8 +59,8 @@ export default async function HomePage() {
               <Link href="/meal-plans" className="btn border border-white text-white no-underline hover:bg-white/10">
                 Compare meal plans
               </Link>
-              <Link href="/snacks-drinks" className="btn border border-white text-white no-underline hover:bg-white/10">
-                Snacks Centre
+              <Link href="/snacks-drinks#fast_foods" className="btn border border-white text-white no-underline hover:bg-white/10">
+                FAST FOODS (ON ORDER)
               </Link>
             </div>
           </div>
@@ -90,7 +90,7 @@ export default async function HomePage() {
 
       <section aria-labelledby="snacks-heading" className="container-page mt-10">
         <h2 id="snacks-heading" className="text-2xl font-bold">Snacks Centre</h2>
-        <nav aria-label="Snacks Centre categories" className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <nav aria-label="Snacks Centre categories" className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {PRODUCT_CATEGORIES.map((category) => (
             <Link key={category} href={`/snacks-drinks#${category}`} className="btn-secondary no-underline">
               {PRODUCT_CATEGORY_LABEL[category]} <span aria-hidden="true">→</span>
@@ -128,7 +128,11 @@ export default async function HomePage() {
             </Link>
           </div>
           <div className="mt-4">
-            <OfferingCards entries={offerings.entries} phone={phone?.value ?? null} compact />
+            <OfferingCards
+              entries={offerings.entries.filter((o) => o.kind === 'semester_plan' || o.kind === 'walk_in')}
+              phone={phone?.value ?? null}
+              compact
+            />
           </div>
         </div>
       </section>

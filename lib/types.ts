@@ -26,12 +26,13 @@ export interface MenuEntry {
 }
 
 export type OfferingKind = 'semester_plan' | 'walk_in' | 'snacks' | 'takeaway';
-export type ProductCategory = 'snacks' | 'drinks' | 'ice_cream';
-export const PRODUCT_CATEGORIES: ProductCategory[] = ['snacks', 'drinks', 'ice_cream'];
+export type ProductCategory = 'snacks' | 'drinks' | 'ice_cream' | 'fast_foods';
+export const PRODUCT_CATEGORIES: ProductCategory[] = ['snacks', 'drinks', 'ice_cream', 'fast_foods'];
 export const PRODUCT_CATEGORY_LABEL: Record<ProductCategory, string> = {
   snacks: 'Snacks',
   drinks: 'Drinks',
   ice_cream: 'Ice cream',
+  fast_foods: 'Fast Foods (On Order)',
 };
 
 /** A Snacks & Drinks product (A-30); URLs are derived from the stored paths. */
